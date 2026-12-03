@@ -159,6 +159,11 @@
     .btn.blue { background: #2f6bff; box-shadow: 0 8px 0 #1638a3, 0 14px 28px rgba(0,0,0,.4); }
     #doneLines { font-size: 26px; font-weight: 900; margin: 14px 0 4px; line-height: 1.5; }
     #doneTotal { font-family: "Lilita One", system-ui; font-size: clamp(64px, 11vw, 120px); color: #ffd84d; line-height: 1; text-shadow: 0 6px 0 #a34a00; }
+    /* ---------- controller extras (only active once a controller is used; touch brings the buttons back) ---------- */
+    #joy, #blow, #tipMove, #tipBlow { transition: opacity .35s; }
+    body.padmode #joy, body.padmode #blow, body.padmode #tipMove, body.padmode #tipBlow { opacity: 0; }
+    body.padmode .padsel { outline: 6px solid #fff; outline-offset: 5px; transform: scale(1.05); z-index: 2; }
+    body.padmode .card.padsel, body.padmode .btn.padsel { box-shadow: 0 0 0 10px rgba(255,216,77,.55), 0 14px 28px rgba(0,0,0,.4); }
     #rotate { display: none; }
     @media (orientation: portrait) {
       #rotate {
@@ -222,6 +227,15 @@
     <div class="row">
       <button class="btn green" id="doneYards">🏡 Pick a yard</button>
       <button class="btn blue" id="doneShop">🛒 Blower Shop</button>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay center" hidden>
+    <h1>⏸️ Paused</h1>
+    <div class="row">
+      <button class="btn green" id="pResume">▶️ Keep going</button>
+      <button class="btn" id="pYards">🏡 Pick a yard</button>
+      <button class="btn blue" id="pShop">🛒 Blower Shop</button>
     </div>
   </div>
 

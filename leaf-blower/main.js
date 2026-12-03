@@ -70,6 +70,7 @@ const ui = {
   tipMove: $('tipMove'), tipBlow: $('tipBlow'), tipLook: $('tipLook'), msg: $('msg'),
   loading: $('loading'), loadText: $('loadText'), yards: $('yards'), yardCards: $('yardCards'), bankYards: $('bankYards'),
   shop: $('shop'), shopCards: $('shopCards'), bankShop: $('bankShop'),
+  pause: $('pause'),
   done: $('done'), doneLines: $('doneLines'), doneTotal: $('doneTotal'), toYards: $('toYards'),
 };
 
@@ -1787,7 +1788,7 @@ function updateWind(dt, nozzleW) {
 }
 
 // ---------------------------------------------------------------- game state + flow
-const game = { mode: 'loading', yardIndex: 0, found: [], finishing: false, finishT: 0, checkT: 0, birdT: 3, helper: null, helperT: 0, lookTipT: 0 };
+const game = { mode: 'loading', paused: false, yardIndex: 0, found: [], finishing: false, finishT: 0, checkT: 0, birdT: 3, helper: null, helperT: 0, lookTipT: 0 };
 
 function showMsg(text, sub = '') {
   ui.msg.innerHTML = '';
@@ -1829,7 +1830,8 @@ function setHudVisible(on) {
   if (!on) { ui.tipMove.hidden = ui.tipBlow.hidden = ui.tipLook.hidden = true; }
 }
 function overlay(which) {
-  for (const k of ['yards', 'shop', 'done', 'loading']) ui[k].hidden = k !== which;
+  for (const k of ['yards', 'shop', 'done', 'loading', 'pause']) ui[k].hidden = k !== which;
+  game.paused = which === 'pause';
 }
 function showYards() {
   game.mode = 'menu';
@@ -1936,6 +1938,152 @@ $('openShop').onclick = () => { audio(); sfx.click(); showShop(); };
 $('closeShop').onclick = () => { sfx.click(); showYards(); };
 $('doneYards').onclick = () => { sfx.click(); showYards(); };
 $('doneShop').onclick = () => { sfx.click(); showShop(); };
+$('pResume').onclick = () => { sfx.click(); overlay(null); };
+$('pYards').onclick = () => { sfx.click(); showYards(); };
+$('pShop').onclick = () => { sfx.click(); showShop(); };
+
+// ---------------------------------------------------------------- PS4 / gamepad (extra input; touch + keyboard keep working untouched)
+// Standard mapping: 0=X 1=Circle 3=Triangle 7=R2 9=Options 12-15=D-pad, axes 0/1 = left stick, 2/3 = right stick.
+const pad = {
+  on: false, idx: -1, prev: [], jx: 0, jy: 0, lx: 0, ly: 0, blow: 0, lookOn: false,
+  scanT: 0, errT: 0, navT: 0, navDir: '', sel: null, selIdx: 0,
+};
+const PAD_DEAD = 0.1;
+function padStick(x, y) { // radial dead zone so a resting thumb doesn't drift
+  const l = Math.hypot(x, y);
+  if (l < PAD_DEAD) return [0, 0];
+  const s = Math.min(1, (l - PAD_DEAD) / (1 - PAD_DEAD)) / l;
+  return [x * s, y * s];
+}
+function padReset() {
+  pad.jx = pad.jy = pad.lx = pad.ly = pad.blow = 0; pad.lookOn = false; pad.prev = []; pad.navDir = '';
+}
+function padOff() { // controller went away: let go of everything, bring the touch buttons back
+  pad.on = false; pad.idx = -1; padReset();
+  document.body.classList.remove('padmode');
+  padClearSel();
+}
+function padUsed() { document.body.classList.add('padmode'); }
+// any touch / click brings the on-screen buttons back
+addEventListener('pointerdown', () => { document.body.classList.remove('padmode'); padClearSel(); }, true);
+addEventListener('gamepadconnected', (e) => { if (!pad.on) { pad.on = true; pad.idx = e.gamepad.index; padReset(); } });
+addEventListener('gamepaddisconnected', (e) => { if (e.gamepad.index === pad.idx) padOff(); });
+
+function padFind() {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const g of list) if (g && g.connected && (g.mapping === 'standard' || (g.buttons.length >= 16 && g.axes.length >= 4))) return g;
+  return null;
+}
+
+// --- menu selection (which card / button is highlighted)
+function padItems() {
+  const root = [ui.yards, ui.shop, ui.done, ui.pause].find((o) => !o.hidden);
+  return root ? [...root.querySelectorAll('.card, .btn')] : [];
+}
+function padClearSel() { if (pad.sel) { pad.sel.classList.remove('padsel'); pad.sel = null; } }
+function padSelect(el) {
+  if (pad.sel === el) return;
+  padClearSel();
+  pad.sel = el; el.classList.add('padsel');
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function padEnsureSel() {
+  const items = padItems();
+  if (!items.length) { padClearSel(); return null; }
+  const root = [ui.yards, ui.shop, ui.done, ui.pause].find((o) => !o.hidden);
+  if (root !== pad.root) { pad.root = root; pad.selIdx = 0; padClearSel(); } // new screen: start at the top
+  if (pad.sel && pad.sel.isConnected && items.includes(pad.sel)) { pad.selIdx = items.indexOf(pad.sel); return pad.sel; }
+  // first time on this screen (or the cards were rebuilt): start on the next yard, or keep the old spot
+  const start = ui.yards.hidden ? Math.min(pad.selIdx, items.length - 1) : Math.min(game.yardIndex, items.length - 1);
+  padSelect(items[Math.max(0, start)]);
+  return pad.sel;
+}
+function padMove(dx, dy) {
+  const cur = padEnsureSel(); if (!cur) return;
+  const a = cur.getBoundingClientRect(), cx = a.left + a.width / 2, cy = a.top + a.height / 2;
+  let best = null, bs = 1e9;
+  for (const el of padItems()) {
+    if (el === cur) continue;
+    const r = el.getBoundingClientRect(), ex = r.left + r.width / 2 - cx, ey = r.top + r.height / 2 - cy;
+    const along = ex * dx + ey * dy, perp = Math.abs(ex * dy - ey * dx);
+    if (along < 8) continue;
+    const sc = along + perp * 2.5;
+    if (sc < bs) { bs = sc; best = el; }
+  }
+  if (best) { padSelect(best); audio(); sfx.click(); }
+}
+function padClick(id) { const el = $(id); if (el && !el.closest('.overlay').hidden) el.click(); }
+
+function pollPad(dt) {
+  try {
+    let g = null;
+    if (pad.on) {
+      const list = navigator.getGamepads ? navigator.getGamepads() : [];
+      g = list[pad.idx] || null;
+      if (!g || !g.connected) { padOff(); return; }
+    } else {
+      // Safari only shows a controller after a button press: keep an eye out about once a second
+      pad.scanT -= dt;
+      if (pad.scanT > 0) return;
+      pad.scanT = 1;
+      g = padFind();
+      if (!g) return;
+      pad.on = true; pad.idx = g.index; padReset();
+    }
+    const b = g.buttons, ax = g.axes;
+    const down = (i) => !!(b[i] && b[i].pressed);
+    const now = [];
+    for (let i = 0; i < 16; i++) now[i] = down(i);
+    if (!pad.prev.length) { pad.prev = now; return; } // first look: don't treat already-held buttons as presses
+    const hit = (i) => now[i] && !pad.prev[i];
+    const [lx, ly] = padStick(ax[0] || 0, ax[1] || 0);
+    const [rx, ry] = padStick(ax[2] || 0, ax[3] || 0);
+    const trig = Math.max(b[7] ? b[7].value : 0, now[7] ? 1 : 0);
+    let used = lx || ly || rx || ry || trig > 0.05;
+    for (let i = 0; i < 16; i++) if (hit(i)) used = true;
+    if (used) padUsed();
+
+    const playing = game.mode === 'play' && !game.paused;
+    pad.jx = playing ? lx : 0; pad.jy = playing ? ly : 0;
+    pad.lx = rx; pad.ly = ry;
+    pad.lookOn = playing && (rx !== 0 || ry !== 0);
+    pad.blow = playing && trig > 0.08 ? trig : 0;
+    if (pad.blow) hideTip('blow');
+    if (pad.jx || pad.jy) hideTip('move');
+
+    if (playing) {
+      if (hit(9)) { audio(); sfx.click(); overlay('pause'); padEnsureSel(); }
+    } else if (game.mode === 'play' || game.mode === 'menu' || game.mode === 'done') {
+      // ---- menus: D-pad or left stick moves the highlight, X confirms, Circle goes back, Triangle opens the shop
+      let dir = '';
+      if (now[12] || ly < -0.6) dir = 'u'; else if (now[13] || ly > 0.6) dir = 'd';
+      else if (now[14] || lx < -0.6) dir = 'l'; else if (now[15] || lx > 0.6) dir = 'r';
+      if (!dir) pad.navDir = '';
+      else if (dir !== pad.navDir) { pad.navDir = dir; pad.navT = 0.4; navStep(dir); }
+      else { pad.navT -= dt; if (pad.navT <= 0) { pad.navT = 0.15; navStep(dir); } }
+      if (hit(0)) { const el = padEnsureSel(); if (el) { audio(); engineStart(); el.click(); } }
+      if (hit(1)) {
+        audio();
+        if (!ui.pause.hidden) padClick('pResume');
+        else if (!ui.shop.hidden) padClick('closeShop');
+        else if (!ui.done.hidden) padClick('doneYards');
+      }
+      if (hit(3)) {
+        audio();
+        if (!ui.yards.hidden) padClick('openShop');
+        else if (!ui.done.hidden) padClick('doneShop');
+        else if (!ui.pause.hidden) padClick('pShop');
+      }
+      if (hit(9) && !ui.pause.hidden) padClick('pResume');
+    }
+    pad.prev = now;
+  } catch (e) {
+    // never let a flaky controller take the game down: drop it and try again in a moment
+    console.warn('gamepad', e);
+    padOff(); pad.scanT = 2;
+  }
+}
+function navStep(dir) { padMove(dir === 'l' ? -1 : dir === 'r' ? 1 : 0, dir === 'u' ? -1 : dir === 'd' ? 1 : 0); }
 
 // ---------------------------------------------------------------- per-frame updates
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _nozzle = new THREE.Vector3();
@@ -1944,7 +2092,7 @@ function updatePlayer(dt) {
   // steering: stick up/down walks forward/back, stick left/right turns. The camera stays behind.
   let fwd = 0, turn = 0;
   if (playing) {
-    fwd = -input.jy; turn = -input.jx;
+    fwd = -input.jy - pad.jy; turn = -input.jx - pad.jx; // pad.* are 0 unless a controller is being used
     const k = input.keys;
     if (k.KeyW || k.ArrowUp) fwd += 1;
     if (k.KeyS || k.ArrowDown) fwd -= 1;
@@ -1953,7 +2101,9 @@ function updatePlayer(dt) {
   }
   const dead = (v) => (Math.abs(v) < 0.15 ? 0 : clamp((v - Math.sign(v) * 0.15) / 0.85, -1, 1));
   fwd = dead(fwd); turn = dead(turn);
-  const blowing = playing && (input.blowId !== null || input.kbBlow);
+  const fullBlow = input.blowId !== null || input.kbBlow; // touch button / spacebar = full power, like always
+  const blowing = playing && (fullBlow || pad.blow > 0);
+  const power = fullBlow ? 1 : pad.blow; // R2 squeeze: 0..1
   const turnRate = b.id === 'mower' ? 1.7 : 2.5;
   player.yaw += turn * Math.abs(turn) * turnRate * dt;
   const dirX = Math.sin(player.yaw), dirZ = Math.cos(player.yaw);
@@ -2027,7 +2177,8 @@ function updatePlayer(dt) {
   if (rig) player.root.localToWorld(_nozzle.copy(rig.nozzle)); else _nozzle.copy(player.pos);
   bs.nx = _nozzle.x; bs.nz = _nozzle.z;
   bs.dx = Math.sin(player.yaw); bs.dz = Math.cos(player.yaw);
-  bs.range = b.range; bs.cosH = Math.cos(THREE.MathUtils.degToRad(b.angle)); bs.tanH = Math.tan(THREE.MathUtils.degToRad(b.angle)); bs.speed = b.speed;
+  const pw = power >= 1 ? 1 : 0.35 + 0.65 * power; // light squeeze = gentle breeze, full squeeze = full blast
+  bs.range = pw >= 1 ? b.range : b.range * (0.55 + 0.45 * pw); bs.cosH = Math.cos(THREE.MathUtils.degToRad(b.angle)); bs.tanH = Math.tan(THREE.MathUtils.degToRad(b.angle)); bs.speed = pw >= 1 ? b.speed : b.speed * pw;
   grassUni.uBlowAmt.value += ((bs.on ? 1 : 0) - grassUni.uBlowAmt.value) * Math.min(1, dt * 6);
   grassUni.uBlowPos.value.copy(_nozzle);
   grassUni.uBlowDir.value.set(bs.dx, bs.dz);
@@ -2045,7 +2196,11 @@ function updateCamera(dt, time) {
     const ahead = 1.2;
     const tgt = _v.set(player.pos.x + Math.sin(player.yaw) * ahead, 1.45, player.pos.z + Math.cos(player.yaw) * ahead);
     cam.target.lerp(tgt, 1 - Math.exp(-dt * 10));
-    if (input.camId === null) { // a peek springs back once the finger lifts
+    if (input.camId === null && pad.lookOn) { // right stick: look around, springs back when let go
+      const k = 1 - Math.exp(-dt * 9);
+      cam.peekYaw += (clamp(-pad.lx * 2.2, -2.2, 2.2) - cam.peekYaw) * k;
+      cam.peekPitch += (clamp(pad.ly * 0.8, 0.12 - CAM_PITCH, 1.1 - CAM_PITCH) - cam.peekPitch) * k;
+    } else if (input.camId === null) { // a peek springs back once the finger lifts
       const k = 1 - Math.exp(-dt * 2.5);
       cam.peekYaw -= cam.peekYaw * k; cam.peekPitch -= cam.peekPitch * k;
     }
@@ -2182,6 +2337,8 @@ function loop(now) {
     if (avg > 1 / 45 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); renderer.setSize(innerWidth, innerHeight); }
     frameAcc = 0; frameN = 0;
   }
+  pollPad(dt);
+  if (game.paused) { engineUpdate(false, false, 0); renderer.render(scene, camera); return; } // paused: freeze everything
   grassUni.uTime.value = time;
   if (yard && world && game.mode !== 'loading') {
     updatePlayer(dt);
