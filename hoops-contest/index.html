@@ -23,12 +23,12 @@
       touch-action: none; overscroll-behavior: none;
     }
     #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-    .big { font-family: "Lilita One", system-ui, sans-serif; font-weight: 400; letter-spacing: 1px; }
+    button { font-family: inherit; }
 
     #home {
       position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left));
-      z-index: 30; padding: 8px 14px; border-radius: 14px; background: rgba(0,0,0,.45);
-      color: #fff; text-decoration: none; font-weight: 900; font-size: 16px; border: 2px solid rgba(255,255,255,.25);
+      z-index: 30; padding: 8px 14px; border-radius: 14px; background: rgba(0,0,0,.5);
+      color: #fff; text-decoration: none; font-weight: 900; font-size: 16px; border: 2px solid rgba(255,255,255,.3);
     }
 
     /* ---------- HUD ---------- */
@@ -36,7 +36,7 @@
     #hud[hidden] { display: none; }
     .pill {
       position: absolute; top: max(10px, env(safe-area-inset-top));
-      background: rgba(10,15,31,.72); border: 3px solid rgba(255,255,255,.18);
+      background: rgba(10,15,31,.78); border: 3px solid rgba(255,255,255,.2);
       border-radius: 18px; padding: 4px 18px; text-align: center; line-height: 1;
     }
     .pill small { display: block; font-size: 13px; font-weight: 900; color: #b9c3dd; letter-spacing: 1px; padding-top: 6px; }
@@ -47,13 +47,14 @@
     #scoreBox b { color: #ffcc33; }
     #racks {
       position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-      display: flex; gap: 14px; background: rgba(10,15,31,.72); padding: 10px 14px; border-radius: 18px;
+      display: flex; gap: 10px; background: rgba(10,15,31,.78); padding: 8px 12px; border-radius: 18px;
       border: 3px solid rgba(255,255,255,.15);
     }
-    .rack { display: flex; gap: 5px; padding: 4px; border-radius: 10px; }
-    .rack.now { background: rgba(255,204,51,.25); }
-    .dot { width: 18px; height: 18px; border-radius: 50%; background: #e8701f; border: 2px solid rgba(0,0,0,.4); opacity: .9; }
-    .dot.money { background: conic-gradient(#d62828 0 25%, #fff 0 50%, #1d4ed8 0 75%, #fff 0); }
+    .rack { display: flex; gap: 4px; padding: 4px; border-radius: 10px; }
+    .rack.moneyrack { background: rgba(255,198,41,.28); }
+    .rack.now { outline: 3px solid #ffcc33; }
+    .dot { width: 17px; height: 17px; border-radius: 50%; background: #d9621a; border: 2px solid rgba(0,0,0,.4); opacity: .9; }
+    .dot.money { background: conic-gradient(#d61f2c 0 25%, #fff 0 50%, #1d4ed8 0 75%, #fff 0); border-color: #ffc629; }
     .dot.used { opacity: .3; }
     .dot.made { opacity: 1; box-shadow: 0 0 0 3px #35e06f; }
     .dot.miss { opacity: .25; background: #555; }
@@ -73,53 +74,66 @@
       100% { opacity: 0; transform: translate(-50%,-70%) scale(1); }
     }
     #hint {
-      position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); z-index: 11; pointer-events: none;
-      font-size: 26px; font-weight: 900; background: rgba(0,0,0,.5); padding: 10px 22px; border-radius: 20px;
-      animation: bob 1.2s ease-in-out infinite;
+      position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); z-index: 11; pointer-events: none;
+      font-size: 24px; font-weight: 900; background: rgba(0,0,0,.6); padding: 10px 22px; border-radius: 20px;
+      animation: bob 1.2s ease-in-out infinite; white-space: nowrap;
     }
     #hint[hidden] { display: none; }
     @keyframes bob { 50% { transform: translate(-50%, -10px); } }
 
-    /* power meter */
-    #meter {
-      position: fixed; right: max(24px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%);
-      width: 34px; height: 46vh; border-radius: 17px; background: rgba(10,15,31,.75);
-      border: 3px solid rgba(255,255,255,.35); overflow: hidden; z-index: 11; pointer-events: none; display: none;
+    /* SHOOT button + 2K-style timing meter */
+    #shootBtn {
+      position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); z-index: 12;
+      width: 150px; height: 150px; border-radius: 50%; border: 6px solid rgba(255,255,255,.9);
+      background: radial-gradient(circle at 35% 30%, #ffa04d, #ff6a00 60%, #c24400);
+      color: #fff; font-family: "Lilita One", system-ui; font-size: 32px; letter-spacing: 1px;
+      box-shadow: 0 10px 0 #8a3000, 0 16px 30px rgba(0,0,0,.45); touch-action: none;
+      text-shadow: 0 3px 0 rgba(0,0,0,.3);
     }
-    #meter.on { display: block; }
-    #meter .zone { position: absolute; left: 0; right: 0; background: rgba(53,224,111,.45); border-top: 2px solid #35e06f; border-bottom: 2px solid #35e06f; }
-    #meter .fill { position: absolute; left: 4px; right: 4px; bottom: 4px; border-radius: 12px; background: #ffcc33; }
-    #meter .fill.good { background: #35e06f; }
-    #meter .fill.bad { background: #ff4d4d; }
-    #trail { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; }
-    #trail polyline { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+    #shootBtn.down { transform: translateY(8px) scale(.96); box-shadow: 0 2px 0 #8a3000, 0 6px 14px rgba(0,0,0,.4); }
+    #hud[hidden] ~ #shootBtn { display: none; }
+    #tmeter {
+      position: fixed; left: 0; top: 0; z-index: 11; width: 26px; height: 150px; display: none; pointer-events: none;
+      margin-left: -13px; border-radius: 13px; background: rgba(8,12,24,.8); border: 3px solid #fff;
+    }
+    #tmeter.on { display: block; }
+    #tmeter .clip { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; }
+    #tmeter .zone { position: absolute; left: 0; right: 0; background: #35e06f; box-shadow: 0 0 12px #35e06f; opacity: .85; }
+    #tmeter .fill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.85); }
+    #tmeter.green .fill { background: #35e06f; }
+    #tmeter.rim .fill { background: #ffcc33; }
+    #tmeter.air .fill { background: #ff4d4d; }
+    #tLabel { position: absolute; left: 50%; top: -32px; transform: translateX(-50%); font: 900 20px "Nunito", system-ui; white-space: nowrap; text-shadow: 0 2px 4px #000; }
+    #tmeter.green #tLabel { color: #35e06f; }
+    #tmeter.rim #tLabel { color: #ffcc33; }
+    #tmeter.air #tLabel { color: #ff6b6b; }
 
     /* ---------- overlays ---------- */
     .overlay {
       position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: radial-gradient(circle at 50% 30%, rgba(29,43,79,.88), rgba(6,9,20,.94));
+      background: radial-gradient(circle at 50% 30%, rgba(29,43,79,.82), rgba(6,9,20,.9));
       padding: 20px; text-align: center;
     }
     .overlay[hidden] { display: none; }
     .overlay h1 {
       font-family: "Lilita One", system-ui; font-weight: 400; margin: 0; color: #ffcc33;
-      font-size: clamp(40px, 7vw, 76px); text-shadow: 0 5px 0 #a15c00, 0 12px 26px rgba(0,0,0,.5);
+      font-size: clamp(36px, 6.5vw, 72px); text-shadow: 0 5px 0 #a15c00, 0 12px 26px rgba(0,0,0,.5);
     }
-    .overlay p { color: #b9c3dd; font-size: 20px; margin: 10px 0 24px; }
+    .overlay p { color: #d3dbef; font-size: 20px; margin: 10px 0 20px; }
     .row { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
     .btn {
       font-family: "Lilita One", system-ui; font-size: 30px; color: #fff; border: 0; border-radius: 22px;
-      padding: 20px 30px; min-width: 280px; background: #ff7a1a; box-shadow: 0 8px 0 #a64300, 0 14px 28px rgba(0,0,0,.4);
+      padding: 18px 28px; min-width: 260px; background: #ff7a1a; box-shadow: 0 8px 0 #a64300, 0 14px 28px rgba(0,0,0,.4);
       cursor: pointer; touch-action: manipulation;
     }
     .btn:active { transform: translateY(6px); box-shadow: 0 2px 0 #a64300; }
     .btn small { display: block; font-family: "Nunito"; font-weight: 900; font-size: 15px; opacity: .9; margin-top: 4px; }
     .btn.blue { background: #2f6bff; box-shadow: 0 8px 0 #1638a3, 0 14px 28px rgba(0,0,0,.4); }
     .btn.grey { background: #4b5675; box-shadow: 0 8px 0 #2b3247, 0 14px 28px rgba(0,0,0,.4); }
-    .seg { display: flex; gap: 0; margin-top: 26px; border-radius: 16px; overflow: hidden; border: 3px solid rgba(255,255,255,.3); }
-    .seg button {
-      font: 900 20px "Nunito", system-ui; color: #fff; background: transparent; border: 0; padding: 10px 22px; touch-action: manipulation;
-    }
+    .btn.small { min-width: 0; font-size: 24px; padding: 16px 24px; }
+    .btn:disabled { opacity: .45; }
+    .seg { display: flex; margin-top: 26px; border-radius: 16px; overflow: hidden; border: 3px solid rgba(255,255,255,.35); }
+    .seg button { font: 900 20px "Nunito", system-ui; color: #fff; background: rgba(0,0,0,.25); border: 0; padding: 12px 22px; touch-action: manipulation; }
     .seg button.on { background: #35e06f; color: #06210f; }
     .best { margin-top: 18px; font-weight: 900; color: #ffcc33; font-size: 18px; }
     #final { font-family: "Lilita One", system-ui; font-size: clamp(70px, 14vw, 140px); color: #fff; line-height: 1; margin: 6px 0; }
@@ -129,6 +143,36 @@
       font-family: "Lilita One", system-ui; font-size: 140px; color: #fff; text-shadow: 0 8px 0 #1638a3, 0 14px 30px rgba(0,0,0,.6);
     }
     #count[hidden] { display: none; }
+
+    /* character select (see-through so the 3D player shows) */
+    .overlay.clear { background: none; justify-content: space-between; pointer-events: none; padding-top: max(60px, env(safe-area-inset-top)); }
+    .overlay.clear .title, .overlay.clear .pbar { pointer-events: auto; }
+    .title { font-family: "Lilita One", system-ui; font-weight: 400; font-size: clamp(32px, 5vw, 54px); margin: 0; color: #ffcc33;
+      text-shadow: 0 4px 0 #a15c00, 0 8px 20px rgba(0,0,0,.6); }
+    .pick-row { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 0 3vw; }
+    .arrow { pointer-events: auto; width: 96px; height: 96px; border-radius: 50%; border: 5px solid #fff; font-size: 40px; color: #fff;
+      background: rgba(31,79,209,.9); box-shadow: 0 8px 0 #0b1f6b; touch-action: manipulation; }
+    .arrow:active { transform: translateY(6px); box-shadow: 0 2px 0 #0b1f6b; }
+    .pbar { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+    #pName { font-family: "Lilita One", system-ui; font-size: clamp(36px, 6vw, 60px); padding: 4px 30px; border-radius: 18px;
+      border: 4px solid #fff; box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+    #pLoad { font-weight: 900; font-size: 20px; background: rgba(0,0,0,.6); padding: 6px 16px; border-radius: 12px; }
+    #pLoad[hidden] { display: none; }
+
+    /* money-rack picker */
+    #spots { width: min(92vw, 640px); height: auto; max-height: 50vh; margin: 0 0 16px; }
+    #spots .court { fill: #c98a4f; stroke: #fff; stroke-width: .08; }
+    #spots .paint { fill: #1f4fd1; stroke: #fff; stroke-width: .06; }
+    #spots .arc { fill: none; stroke: #fff; stroke-width: .08; }
+    #spots .board { stroke: #fff; stroke-width: .12; }
+    #spots .hoop { fill: none; stroke: #ff4f12; stroke-width: .07; }
+    #spots .spot { cursor: pointer; }
+    #spots .spot circle { fill: #ff7a1a; stroke: #fff; stroke-width: .12; }
+    #spots .spot text { font: 900 .9px "Nunito", sans-serif; fill: #fff; text-anchor: middle; pointer-events: none; }
+    #spots .spot.on circle { fill: #ffc629; stroke: #c8102e; stroke-width: .2; }
+    #spots .spot.on text { fill: #0b1f6b; }
+    #moneyPick { font-size: 26px; font-weight: 900; min-width: 260px; }
+
     #rotate { display: none; }
     @media (orientation: portrait) {
       #rotate {
@@ -158,11 +202,11 @@
     <div id="scoreBox" class="pill"><small>SCORE</small><b id="score">0</b></div>
     <div id="racks"></div>
   </div>
+  <button id="shootBtn">SHOOT</button>
+  <div id="tmeter"><div class="clip"><div class="zone"></div><div class="fill"></div></div><div id="tLabel"></div></div>
   <div id="msg"></div>
-  <div id="hint" hidden>Swipe up to shoot! ☝️</div>
+  <div id="hint" hidden>Hold SHOOT ➜ let go at the top of the jump!</div>
   <div id="count" hidden></div>
-  <div id="meter"><div class="zone"></div><div class="fill"></div></div>
-  <svg id="trail"><polyline points=""/></svg>
 
   <div id="loading" class="overlay"><h1>Loading…</h1><p id="loadText">Warming up 🏀</p></div>
 
@@ -170,14 +214,52 @@
     <h1>Dunk &amp; 3-Point Contest</h1>
     <p>Pick your contest!</p>
     <div class="row">
-      <button class="btn" id="play3">🏀 3-Point Contest<small>5 racks · 60 seconds</small></button>
+      <button class="btn" id="play3">🏀 3-Point Contest<small>5 racks · money rack · 60 sec</small></button>
       <button class="btn grey" id="playDunk">🔥 Dunk Contest<small>Coming soon!</small></button>
     </div>
     <div class="seg" id="level">
-      <button data-level="easy">⭐ Rookie</button>
+      <button data-level="rookie">⭐ Rookie</button>
       <button data-level="pro">🏆 Pro</button>
+      <button data-level="legend">👑 Legend</button>
     </div>
     <div class="best" id="bestMenu"></div>
+  </div>
+
+  <div id="select" class="overlay clear" hidden>
+    <h2 class="title">Choose your player</h2>
+    <div class="pick-row">
+      <button class="arrow" id="prevP">◀</button>
+      <button class="arrow" id="nextP">▶</button>
+    </div>
+    <div class="pbar">
+      <div id="pName">Player</div>
+      <div id="pLoad" hidden>Loading…</div>
+      <div class="row">
+        <button class="btn grey small" id="backP">⬅ Back</button>
+        <button class="btn" id="pickP">✅ Pick!</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="money" class="overlay" hidden>
+    <h1>💰 Pick your money-ball rack</h1>
+    <p>Every ball on that rack is worth 2 points!</p>
+    <svg id="spots" viewBox="-8.6 -2.4 17.2 11.4">
+      <rect x="-7.62" y="-1.6" width="15.24" height="10.6" class="court"/>
+      <rect x="-2.44" y="-1.6" width="4.88" height="5.8" class="paint"/>
+      <path d="M -6.6 -1.6 L -6.6 2.98 A 7.24 7.24 0 0 0 6.6 2.98 L 6.6 -1.6" class="arc"/>
+      <line x1="-0.9" y1="-0.38" x2="0.9" y2="-0.38" class="board"/>
+      <circle cx="0" cy="0" r="0.23" class="hoop"/>
+      <g class="spot" data-i="0" transform="translate(-6.95 0.45)"><circle r="0.85"/><text y="0.32">1</text></g>
+      <g class="spot" data-i="1" transform="translate(-5.39 5.39)"><circle r="0.85"/><text y="0.32">2</text></g>
+      <g class="spot" data-i="2" transform="translate(0 7.62)"><circle r="0.85"/><text y="0.32">3</text></g>
+      <g class="spot" data-i="3" transform="translate(5.39 5.39)"><circle r="0.85"/><text y="0.32">4</text></g>
+      <g class="spot" data-i="4" transform="translate(6.95 0.45)"><circle r="0.85"/><text y="0.32">5</text></g>
+    </svg>
+    <div class="row" style="align-items:center">
+      <div id="moneyPick">Tap a spot!</div>
+      <button class="btn" id="moneyGo" disabled>🏀 Let's go!</button>
+    </div>
   </div>
 
   <div id="over" class="overlay" hidden>
@@ -186,7 +268,8 @@
     <div id="rank"></div>
     <div class="row">
       <button class="btn" id="again">🔁 Play again</button>
-      <button class="btn blue" id="toMenu">🏠 Menu</button>
+      <button class="btn blue" id="changeP">🧍 Change player</button>
+      <button class="btn grey small" id="toMenu">🏠 Menu</button>
     </div>
     <div class="best" id="bestOver"></div>
   </div>
