@@ -42,12 +42,13 @@ export function buildArena(scene, renderer, K) {
 
   // ---------------------------------------------------------------- court
   const ppmNear = 2048 / COURT_W;
+  const MAPLE = true;
   function drawHalf(g, w, h, ppm, logo) {
     const X = (x) => (x + COURT_W / 2) * ppm;
     const Z = (z) => (z - BASELINE_Z) * ppm;
-    // maple planks running the length of the court
+    // planks are drawn only if the maple photo texture is missing (it sits underneath these lines)
     const plank = 0.072 * ppm;
-    for (let x = 0; x < w; x += plank) {
+    for (let x = 0; x < w && !MAPLE; x += plank) {
       let z = -Math.random() * 300;
       while (z < h) {
         const len = (2 + Math.random() * 3) * ppm;
@@ -59,7 +60,7 @@ export function buildArena(scene, renderer, K) {
       g.fillStyle = 'rgba(90,45,10,.16)'; g.fillRect(x, 0, Math.max(1, ppm * 0.008), h);
     }
     // soft grain streaks
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < (MAPLE ? 0 : 400); i++) {
       g.fillStyle = `rgba(120,60,20,${Math.random() * 0.05})`;
       g.fillRect(Math.random() * w, Math.random() * h, plank * 0.6, ppm * (0.3 + Math.random()));
     }
@@ -104,8 +105,28 @@ export function buildArena(scene, renderer, K) {
       g.fillText('ARENA', 0, 0); g.restore();
     }
   }
-  const courtMat = (map) => new THREE.MeshPhysicalMaterial({
-    map, roughness: 0.42, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.1,
+  // Poly Haven maple floor underneath, painted lines + key on a see-through layer on top
+  const tl = new THREE.TextureLoader();
+  const maple = (n, srgb) => {
+    const t = tl.load(`assets/polyhaven/court_floor_maple_${n}.webp`);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(COURT_W / 2.2, (HALF_LEN * 2) / 2.2);
+    t.anisotropy = 8;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const arm = maple('arm');
+  const wood = new THREE.Mesh(new THREE.PlaneGeometry(COURT_W, HALF_LEN * 2), new THREE.MeshPhysicalMaterial({
+    map: maple('color', true), normalMap: maple('normal'), normalScale: new THREE.Vector2(0.6, 0.6),
+    roughnessMap: arm, aoMap: arm, roughness: 0.9, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.1,
+  }));
+  wood.rotation.x = -Math.PI / 2;
+  wood.position.set(0, -0.001, BASELINE_Z + HALF_LEN);
+  wood.receiveShadow = true;
+  scene.add(wood);
+  const courtMat = (map) => new THREE.MeshStandardMaterial({
+    map, transparent: true, roughness: 0.4, metalness: 0, envMapIntensity: 1.1, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
   const nearTex = canvasTex(2048, Math.round(HALF_LEN * ppmNear), (g, w, h) => drawHalf(g, w, h, ppmNear, true));
   const ppmFar = 1024 / COURT_W;

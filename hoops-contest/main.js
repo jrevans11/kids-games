@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildArena } from './arena.js';
 import { loadRoster, createCharacter } from './characters.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // ---------------------------------------------------------------- constants
 const G = 9.81;
@@ -17,7 +19,7 @@ const GAME_TIME = 60;
 const UP = new THREE.Vector3(0, 1, 0);
 const HOOP = new THREE.Vector3(0, RIM_Y, 0);
 const STEP = 1 / 120;
-const MAX_SCORE = 34;
+const MAX_SCORE = 40;
 
 // Shot timing (seconds after pressing SHOOT)
 const T_SET = 0.2, T_RAISE = 0.38, T_APEX = 0.48, JUMP_START = 0.1, JUMP_LEN = 0.76, JUMP_H = 0.38;
@@ -39,6 +41,18 @@ const RACK_SPOTS = [
   new THREE.Vector3(6.95, 0, 0.45),
 ];
 const SPOT_NAMES = ['Left corner', 'Left wing', 'Top of the key', 'Right wing', 'Right corner'];
+// Deep shots: one ball each, worth 3, about 5 ft behind the arc between the wings and the top
+const RD = 7.24 + 1.52 + 0.3, D22 = Math.PI / 8;
+const STATIONS = [
+  { pos: RACK_SPOTS[0], rack: 0, n: 5 },
+  { pos: RACK_SPOTS[1], rack: 1, n: 5 },
+  { pos: new THREE.Vector3(-RD * Math.sin(D22), 0, RD * Math.cos(D22)), deep: true, n: 1 },
+  { pos: RACK_SPOTS[2], rack: 2, n: 5 },
+  { pos: new THREE.Vector3(RD * Math.sin(D22), 0, RD * Math.cos(D22)), deep: true, n: 1 },
+  { pos: RACK_SPOTS[3], rack: 3, n: 5 },
+  { pos: RACK_SPOTS[4], rack: 4, n: 5 },
+];
+const LAST = STATIONS.length - 1;
 
 // ---------------------------------------------------------------- DOM
 const $ = (id) => document.getElementById(id);
@@ -124,9 +138,10 @@ const moneyTex = canvasTex(512, 256, (g, w, h) => {
   for (let i = 0; i < 5; i++) star(w / 4 + 20 + (i % 2) * 40, 30 + i * 46, 10);
   drawSeams(g, w, h, '#ffc629', 7);
 });
-const BALL_GEO = new THREE.SphereGeometry(BALL_R, 24, 16);
-const BALL_MAT = new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.78, envMapIntensity: 0.4 });
-const MONEY_MAT = new THREE.MeshPhysicalMaterial({
+let BALL_GEO = new THREE.SphereGeometry(BALL_R, 24, 16), MONEY_GEO = BALL_GEO;
+let BALL_MAT = new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.78, envMapIntensity: 0.4 });
+let DEEP_MAT = new THREE.MeshPhysicalMaterial({ map: ballTex, color: 0x8fd8ff, roughness: 0.35, clearcoat: 1, emissive: 0x0a3a99, emissiveIntensity: 0.5 });
+let MONEY_MAT = new THREE.MeshPhysicalMaterial({
   map: moneyTex, roughness: 0.3, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05,
   emissive: 0xffffff, emissiveMap: moneyTex, emissiveIntensity: 0.18,
 });
@@ -153,9 +168,58 @@ function ballMesh(money = false) {
   setMoney(m, money);
   return m;
 }
-function setMoney(m, money) {
-  m.material = money ? MONEY_MAT : BALL_MAT;
-  m.userData.halo.visible = money;
+// kind: false = normal, true = money ball, 'deep' = deep 3-pointer
+function setMoney(m, kind) {
+  m.geometry = kind === true ? MONEY_GEO : BALL_GEO;
+  m.material = kind === 'deep' ? DEEP_MAT : kind ? MONEY_MAT : BALL_MAT;
+  m.userData.halo.visible = !!kind;
+  m.userData.kind = kind;
+}
+// Real ball model (Sketchfab): classic for normal balls, the second colorway for money balls
+function floatGeo(src, matrix) {
+  const g = new THREE.BufferGeometry();
+  for (const k of ['position', 'normal', 'uv']) {
+    const a = src.attributes[k];
+    if (!a) continue;
+    const n = a.itemSize, arr = new Float32Array(a.count * n), get = [a.getX, a.getY, a.getZ, a.getW];
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) arr[i * n + c] = get[c].call(a, i);
+    g.setAttribute(k, new THREE.BufferAttribute(arr, n));
+  }
+  if (src.index) g.setIndex(Array.from(src.index.array));
+  g.applyMatrix4(matrix);
+  g.computeBoundingBox();
+  const c = g.boundingBox.getCenter(new THREE.Vector3()), sz = g.boundingBox.getSize(new THREE.Vector3());
+  g.translate(-c.x, -c.y, -c.z);
+  const k = (2 * BALL_R) / Math.max(sz.x, sz.y, sz.z);
+  g.scale(k, k, k);
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
+async function loadRealBall() {
+  const gl = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/sketchfab/basketball.glb');
+  gl.scene.updateMatrixWorld(true);
+  const pick = (re) => {
+    let best = null;
+    gl.scene.traverse((o) => {
+      if (o.isMesh && re.test(o.material.name) && (!best || o.geometry.attributes.position.count > best.geometry.attributes.position.count)) best = o;
+    });
+    return best;
+  };
+  const a = pick(/default/i), b = pick(/colorway/i);
+  if (!a) return;
+  BALL_GEO = floatGeo(a.geometry, a.matrixWorld);
+  BALL_MAT = a.material; BALL_MAT.envMapIntensity = 0.5;
+  DEEP_MAT = a.material.clone();
+  DEEP_MAT.color.set(0x8fd8ff);
+  if (DEEP_MAT.emissive) { DEEP_MAT.emissive.set(0x0a3a99); DEEP_MAT.emissiveIntensity = 0.6; }
+  if (b) {
+    MONEY_GEO = floatGeo(b.geometry, b.matrixWorld);
+    MONEY_MAT = b.material;
+    if (MONEY_MAT.emissive) { MONEY_MAT.emissive.set(0x332200); }
+  } else MONEY_GEO = BALL_GEO;
+  dressRacks();
+  setMoney(held.mesh, held.mesh.userData.kind);
 }
 
 // ---------------------------------------------------------------- hoop + net
@@ -243,13 +307,26 @@ const rackGold = new THREE.MeshStandardMaterial({ color: 0xffc629, roughness: 0.
 function buildRacks() {
   const railGeo = new THREE.CylinderGeometry(0.018, 0.018, 1.36, 8);
   const legGeo = new THREE.BoxGeometry(0.04, 0.95, 0.04);
-  RACK_SPOTS.forEach((spot) => {
+  const pedGeo = new THREE.CylinderGeometry(0.16, 0.24, 1.0, 16);
+  const pedMat = new THREE.MeshStandardMaterial({ color: 0x1f8fff, roughness: 0.3, metalness: 0.6, emissive: 0x0a2a66 });
+  STATIONS.forEach((st) => {
+    const spot = st.pos;
     const f = HOOP.clone().setY(0).sub(spot).normalize();
     const r = new THREE.Vector3().crossVectors(f, UP);
     const g = new THREE.Group();
     g.position.copy(spot).addScaledVector(r, -0.78).addScaledVector(f, 0.15);
     g.rotation.y = Math.atan2(f.x, f.z);
     const parts = [];
+    if (st.deep) {
+      const ped = new THREE.Mesh(pedGeo, pedMat);
+      ped.position.y = 0.5; ped.castShadow = true; g.add(ped);
+      const b = ballMesh('deep');
+      b.position.set(0, 1.12, 0);
+      g.add(b);
+      scene.add(g);
+      racks.push({ group: g, balls: [b], parts: [], deep: true });
+      return;
+    }
     for (const sx of [-0.075, 0.075]) {
       const rail = new THREE.Mesh(railGeo, rackMetal);
       rail.rotation.x = Math.PI / 2; rail.position.set(sx, 0.95, 0); g.add(rail); parts.push(rail);
@@ -269,10 +346,11 @@ function buildRacks() {
     racks.push({ group: g, balls, parts });
   });
 }
-const isMoney = (rack, i) => rack === game.moneyRack || i === 4;
+const isMoney = (st, i) => (STATIONS[st].deep ? 'deep' : STATIONS[st].rack === game.moneyRack || i === 4);
+const ballPts = (kind) => (kind === 'deep' ? 3 : kind ? 2 : 1);
 function dressRacks() {
   racks.forEach((r, ri) => {
-    r.parts.forEach((p) => (p.material = ri === game.moneyRack ? rackGold : rackMetal));
+    r.parts.forEach((p) => (p.material = STATIONS[ri].rack === game.moneyRack ? rackGold : rackMetal));
     r.balls.forEach((b, i) => { b.visible = true; setMoney(b, isMoney(ri, i)); });
   });
 }
@@ -321,7 +399,39 @@ function audio() {
   noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  loadSamples();
   return actx;
+}
+// Kenney sound files (synth sounds stay as a backup until these load)
+const SND = 'assets/kenney/sounds/';
+const five = (n) => [0, 1, 2, 3, 4].map((i) => `impact/${n}_00${i}.mp3`);
+const SAMPLE_FILES = {
+  bounce: five('impactSoft_heavy'), rim: five('impactMetal_light'), board: five('impactWood_heavy'),
+  squeak: five('footstep_wood'), click: ['interface/click_001.mp3'],
+  hit: ['jingles/jingles_HIT00.mp3'], hitBig: ['jingles/jingles_HIT05.mp3'], win: ['jingles/jingles_SAX00.mp3'], best: ['jingles/jingles_SAX04.mp3'],
+  '1': ['announcer/1.mp3'], '2': ['announcer/2.mp3'], '3': ['announcer/3.mp3'], begin: ['announcer/begin.mp3'], ready: ['announcer/ready.mp3'],
+  time: ['announcer/time.mp3'], you_win: ['announcer/you_win.mp3'], game_over: ['announcer/game_over.mp3'],
+};
+const samples = {};
+function loadSamples() {
+  for (const [key, files] of Object.entries(SAMPLE_FILES)) {
+    samples[key] = [];
+    for (const f of files) {
+      fetch(SND + f).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(f)))
+        .then((ab) => new Promise((ok, no) => actx.decodeAudioData(ab, ok, no)))
+        .then((buf) => samples[key].push(buf)).catch(() => {});
+    }
+  }
+}
+function sample(key, vol = 1, rate = 1) {
+  const list = samples[key];
+  if (!actx || !list || !list.length) return false;
+  const src = actx.createBufferSource(), g = actx.createGain();
+  src.buffer = list[Math.floor(Math.random() * list.length)];
+  src.playbackRate.value = rate;
+  g.gain.value = vol;
+  src.connect(g).connect(master); src.start();
+  return true;
 }
 function env(g, t0, a, peak, dur) {
   g.gain.setValueAtTime(0.0001, t0);
@@ -345,10 +455,20 @@ function noise(dur, vol, type, f0, f1, attack = 0.005) {
   env(g, t, attack, vol, dur);
   s.connect(fl).connect(g).connect(master); s.start(t); s.stop(t + dur + 0.05);
 }
-const sfx = {
+const synth = {
   bounce: (v) => { tone(140, 0.14, 0.5 * v, 'sine', 55); noise(0.05, 0.15 * v, 'lowpass', 900); },
   rim: (v) => { for (const [f, a] of [[520, 1], [1240, 0.6], [2110, 0.35]]) tone(f, 0.35, 0.22 * v * a, 'triangle'); },
   board: (v) => { tone(95, 0.18, 0.45 * v, 'sine', 60); noise(0.09, 0.25 * v, 'bandpass', 700); },
+  click: () => tone(660, 0.06, 0.12, 'triangle'),
+};
+const sfx = {
+  bounce: (v) => sample('bounce', 0.25 + 0.9 * v, rand(0.9, 1.1)) || synth.bounce(v),
+  rim: (v) => sample('rim', 0.2 + 0.8 * v, rand(0.95, 1.1)) || synth.rim(v),
+  board: (v) => sample('board', 0.25 + 0.8 * v, rand(0.9, 1.05)) || synth.board(v),
+  click: () => sample('click', 0.6) || synth.click(),
+  squeak: () => { sample('squeak', 0.7, 1.2); setTimeout(() => sample('squeak', 0.5, 1.35), 160); },
+  say: (word) => sample(word, 1),
+  jingle: (big, best) => sample(best ? 'best' : big ? 'win' : 'hit', 0.45),
   swish: () => noise(0.32, 0.35, 'bandpass', 4200, 1800, 0.03),
   release: () => noise(0.12, 0.08, 'highpass', 2500),
   green: () => { tone(988, 0.12, 0.15, 'square'); setTimeout(() => tone(1319, 0.18, 0.15, 'square'), 70); },
@@ -356,8 +476,54 @@ const sfx = {
   aww: () => noise(0.9, 0.12, 'lowpass', 600, 250, 0.1),
   beep: (hi) => tone(hi ? 880 : 520, hi ? 0.45 : 0.18, 0.3, 'square'),
   buzzer: () => { tone(190, 1.0, 0.25, 'sawtooth'); tone(193, 1.0, 0.2, 'square'); },
-  click: () => tone(660, 0.06, 0.12, 'triangle'),
 };
+
+// ---------------------------------------------------------------- hot-streak flames (one Points draw call)
+const FX_N = 220;
+const fx = {
+  pos: new Float32Array(FX_N * 3).fill(-99), col: new Float32Array(FX_N * 3), vel: new Float32Array(FX_N * 3),
+  base: new Float32Array(FX_N * 3), life: new Float32Array(FX_N), max: new Float32Array(FX_N).fill(1), i: 0,
+};
+const fxGeo = new THREE.BufferGeometry();
+fxGeo.setAttribute('position', new THREE.BufferAttribute(fx.pos, 3));
+fxGeo.setAttribute('color', new THREE.BufferAttribute(fx.col, 3));
+const fxTex = new THREE.TextureLoader().load('assets/kenney/particles/flame_02.webp');
+const fxPts = new THREE.Points(fxGeo, new THREE.PointsMaterial({
+  size: 0.34, map: fxTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+}));
+fxPts.frustumCulled = false;
+scene.add(fxPts);
+function fxEmit(p, vx, vy, vz, r, g, b, life) {
+  const i = fx.i, k = i * 3;
+  fx.i = (i + 1) % FX_N;
+  fx.pos[k] = p.x; fx.pos[k + 1] = p.y; fx.pos[k + 2] = p.z;
+  fx.vel[k] = vx; fx.vel[k + 1] = vy; fx.vel[k + 2] = vz;
+  fx.base[k] = r; fx.base[k + 1] = g; fx.base[k + 2] = b;
+  fx.life[i] = fx.max[i] = life;
+}
+function fxTrail(p) {
+  for (let n = 0; n < 2; n++) fxEmit(p, rand(-0.3, 0.3), rand(0.2, 0.8), rand(-0.3, 0.3), 1, rand(0.35, 0.6), 0.1, rand(0.25, 0.45));
+}
+function fxBurst(p, n) {
+  for (let j = 0; j < n; j++) {
+    const a = Math.random() * Math.PI * 2, sp = rand(1, 3.2);
+    fxEmit(p, Math.cos(a) * sp, rand(0.5, 3), Math.sin(a) * sp, 1, rand(0.6, 0.9), 0.25, rand(0.5, 0.9));
+  }
+}
+function updateFx(dt) {
+  let any = false;
+  for (let i = 0; i < FX_N; i++) {
+    if (fx.life[i] <= 0) continue;
+    any = true;
+    const k = i * 3;
+    fx.life[i] -= dt;
+    const f = Math.max(0, fx.life[i] / fx.max[i]);
+    fx.vel[k + 1] += 1.2 * dt;
+    for (let c = 0; c < 3; c++) { fx.pos[k + c] += fx.vel[k + c] * dt; fx.col[k + c] = fx.base[k + c] * f; }
+  }
+  if (any || fx.dirty) { fxGeo.attributes.position.needsUpdate = fxGeo.attributes.color.needsUpdate = true; }
+  fx.dirty = any;
+}
 
 // ---------------------------------------------------------------- player + IK
 const player = {
@@ -440,13 +606,15 @@ const input = { held: false, queued: false };
 function buildRackHud() {
   ui.racks.innerHTML = '';
   game.dots = [];
-  for (let r = 0; r < 5; r++) {
+  for (let r = 0; r < STATIONS.length; r++) {
     const g = document.createElement('div');
-    g.className = 'rack' + (r === game.moneyRack ? ' moneyrack' : '');
+    g.className = 'rack' + (STATIONS[r].rack === game.moneyRack ? ' moneyrack' : '') + (STATIONS[r].deep ? ' deeprack' : '');
     const row = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < STATIONS[r].n; i++) {
       const d = document.createElement('div');
-      d.className = 'dot' + (isMoney(r, i) ? ' money' : '');
+      const k = isMoney(r, i);
+      d.className = 'dot' + (k === 'deep' ? ' deep' : k ? ' money' : '');
+      if (k === 'deep') d.textContent = '3';
       g.appendChild(d); row.push(d);
     }
     ui.racks.appendChild(g);
@@ -659,7 +827,7 @@ function releaseBall() {
   mesh.position.copy(from);
   scene.add(mesh);
   const shot = {
-    body, col, mesh, money, rack: player.rack, idx: player.ball, cls, side, perfect: ae <= zone * 0.35,
+    body, col, mesh, money, fire: game.streak >= 3, rack: player.rack, idx: player.ball, cls, side, perfect: ae <= zone * 0.35,
     age: 0, made: false, resolved: false, hitRim: false, hitBoard: false, prevY: from.y, lastSound: 0,
     counts: game.mode === 'play',
   };
@@ -678,16 +846,18 @@ function releaseBall() {
 
 function nextBall() {
   if (game.mode !== 'play') { player.state = 'done'; return; }
-  if (player.ball < 4) { player.ball++; startPickup(); return; }
-  if (player.rack < 4) {
+  if (player.ball < STATIONS[player.rack].n - 1) { player.ball++; startPickup(); return; }
+  if (player.rack < LAST) {
     player.rack++; player.ball = 0;
     player.moveFrom = player.pos.clone();
-    player.moveTo = RACK_SPOTS[player.rack].clone();
+    player.moveTo = STATIONS[player.rack].pos.clone();
+    sfx.squeak();
     player.moveDur = Math.max(0.7, player.moveFrom.distanceTo(player.moveTo) / 6.2);
     player.state = 'move'; player.t = 0;
     highlightRack();
-    if (player.rack === game.moneyRack) showMsg('💰 Money rack!', true);
-    else if (player.rack === 4) showMsg('Last rack!', true);
+    if (STATIONS[player.rack].deep) showMsg('🎯 Deep shot! 3 pts', true);
+    else if (STATIONS[player.rack].rack === game.moneyRack) showMsg('💰 Money rack!', true);
+    else if (player.rack === LAST) showMsg('Last rack!', true);
     return;
   }
   player.state = 'done';
@@ -702,7 +872,7 @@ function removeShot(s) {
 function scoreShot(s) {
   s.made = true;
   if (!s.counts) return;
-  game.score += s.money ? 2 : 1;
+  game.score += ballPts(s.money);
   game.streak++;
   ui.score.textContent = game.score;
   game.dots[s.rack][s.idx].classList.add('made');
@@ -711,10 +881,12 @@ function scoreShot(s) {
   arena.cheer(s.money ? 1.3 : 0.75 + Math.min(game.streak, 5) * 0.08);
   sfx.cheer(s.money);
   let text = s.hitBoard ? 'BANK!' : s.hitRim ? 'Rattled in!' : 'SWISH!';
-  if (s.money) text = 'MONEY! +2';
+  if (s.money) text = s.money === 'deep' ? 'DEEP THREE! +3' : 'MONEY! +2';
   if (game.streak >= 3 && !s.money) text = game.streak >= 5 ? 'ON FIRE! 🔥' : 'Heating up!';
   showMsg(text);
-  arena.setBoard({ msg: s.money ? 'MONEY!' : game.streak >= 5 ? 'ON FIRE!' : text.replace(/!.*$/, '!') });
+  arena.setBoard({ msg: s.money === 'deep' ? 'DEEP 3!' : s.money ? 'MONEY!' : game.streak >= 5 ? 'ON FIRE!' : text.replace(/!.*$/, '!') });
+  if (s.money) sfx.jingle(s.money === 'deep');
+  if (game.streak >= 3) fxBurst(HOOP, 36);
 }
 
 function missShot(s) {
@@ -834,7 +1006,7 @@ document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: fal
 document.addEventListener('dblclick', (e) => e.preventDefault());
 
 // ---------------------------------------------------------------- screens
-const bestKey = () => 'hoops.best34.' + game.level;
+const bestKey = () => 'hoops.best40.' + game.level;
 function show(id) {
   for (const k of ['menu', 'select', 'money', 'over']) ui[k].hidden = k !== id;
 }
@@ -929,7 +1101,7 @@ function startContest() {
   resetGame();
   game.mode = 'count'; game.countT = 0;
   ui.count.hidden = false; ui.count.textContent = '3';
-  sfx.beep(false);
+  if (!sfx.say('3')) sfx.beep(false);
   highlightRack();
   arena.setBoard({ title: '3-POINT CONTEST', name: roster[rosterIdx].name.toUpperCase(), msg: '' });
 }
@@ -940,9 +1112,9 @@ function updateGame(dt) {
     game.countT += dt;
     const now = Math.floor(game.countT);
     if (now !== before) {
-      if (now < 3) { ui.count.textContent = String(3 - now); sfx.beep(false); }
+      if (now < 3) { ui.count.textContent = String(3 - now); if (!sfx.say(String(3 - now))) sfx.beep(false); }
       else {
-        ui.count.textContent = 'GO!'; sfx.beep(true); game.mode = 'play'; highlightRack();
+        ui.count.textContent = 'GO!'; sfx.beep(true); sfx.say('begin'); game.mode = 'play'; highlightRack();
         if (!localStorage.getItem('hoops.timing')) ui.hint.hidden = false;
         arena.cheer(0.6);
       }
@@ -958,7 +1130,7 @@ function updateGame(dt) {
     ui.timerBox.classList.toggle('low', game.time <= 10);
     const allDone = player.state === 'done' && game.shots.every((s) => s.resolved || s.made);
     if (game.time <= 0 || allDone) {
-      if (game.time <= 0) { sfx.buzzer(); showMsg('Buzzer!', true); }
+      if (game.time <= 0) { sfx.buzzer(); sfx.say('time'); showMsg('Buzzer!', true); }
       game.mode = 'ending'; game.overT = 0;
       if (player.state !== 'shoot' || player.released) { held.mesh.visible = held.visible = false; player.state = 'done'; }
       release();
@@ -984,6 +1156,7 @@ function updateGame(dt) {
     const p = s.body.translation(), q = s.body.rotation();
     s.mesh.position.set(p.x, p.y, p.z);
     s.mesh.quaternion.set(q.x, q.y, q.z, q.w);
+    if (s.fire && !s.resolved && s.age < 2.5) fxTrail(s.mesh.position);
   }
 }
 
@@ -996,10 +1169,12 @@ function finishContest() {
   if (isBest) localStorage.setItem(bestKey(), game.score);
   ui.over.querySelector('h1').textContent = game.time <= 0 ? 'Time!' : 'All racks done!';
   ui.final.textContent = `${game.score} / ${MAX_SCORE}`;
-  ui.rank.textContent = game.score >= 25 ? '👑 LEGEND!' : game.score >= 18 ? '⭐ ALL-STAR!' : game.score >= 10 ? '💪 STARTER!' : '🏀 ROOKIE — keep shooting!';
+  ui.rank.textContent = game.score >= 29 ? '👑 LEGEND!' : game.score >= 21 ? '⭐ ALL-STAR!' : game.score >= 12 ? '💪 STARTER!' : '🏀 ROOKIE — keep shooting!';
   ui.bestOver.textContent = isBest ? '🎉 New best score!' : `🏅 Best (${LEVELS[game.level].name}): ${best} / ${MAX_SCORE}`;
   show('over');
   arena.cheer(1.4); sfx.cheer(true);
+  sfx.say(isBest || game.score >= 21 ? 'you_win' : 'game_over');
+  sfx.jingle(true, isBest);
   arena.setBoard({ msg: `${game.score} PTS` });
 }
 
@@ -1018,6 +1193,7 @@ function loop(now) {
   haloMat.rotation += dt * 0.8;
   haloMat.opacity = 0.75 + Math.sin(now / 180) * 0.25;
   arena.update(dt, now / 1000);
+  updateFx(dt);
   updateCamera(dt);
   updateMeter();
   renderer.render(scene, camera);
@@ -1037,6 +1213,7 @@ requestAnimationFrame(loop);
     roster = await loadRoster();
     if (rosterIdx >= roster.length) rosterIdx = 0;
     await usePlayer(rosterIdx);
+    try { await loadRealBall(); } catch (e) { console.warn('Ball model failed, using the drawn ball', e); }
     player.pos.copy(RACK_SPOTS[2]);
     game.mode = 'menu';
     ui.loading.hidden = true;
