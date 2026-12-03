@@ -6,6 +6,7 @@ import { buildArena } from './arena.js';
 import { loadRoster, createCharacter } from './characters.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------------------------------------------------------------- constants
 const G = 9.81;
@@ -218,6 +219,7 @@ async function loadRealBall() {
     MONEY_MAT = b.material;
     if (MONEY_MAT.emissive) { MONEY_MAT.emissive.set(0x332200); }
   } else MONEY_GEO = BALL_GEO;
+  refreshRackInstances();
   dressRacks();
   setMoney(held.mesh, held.mesh.userData.kind);
 }
@@ -302,13 +304,100 @@ function makeNet() {
 
 // ---------------------------------------------------------------- racks
 const racks = [];
-const rackMetal = new THREE.MeshStandardMaterial({ color: 0x9aa3b5, roughness: 0.3, metalness: 0.85 });
-const rackGold = new THREE.MeshStandardMaterial({ color: 0xffc629, roughness: 0.25, metalness: 0.9, emissive: 0x332200 });
+// One reusable 3-point rack: black powder-coat frame (one merged mesh), two rails sloped down
+// toward the pick-up end, an end-stop arch at each end, a bottom stretcher, feet and casters.
+// Balls are two shared InstancedMeshes (classic + money design) for all five racks.
+const rackBlack = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.3, metalness: 0.9 });
+const rackGold = new THREE.MeshStandardMaterial({ color: 0xffc629, roughness: 0.3, metalness: 0.9, emissive: 0x332200 });
+const RACK = { y0: 0.95, slope: 0.04, gap: 0.08, tube: 0.015, z0: -0.52, step: 0.26, len: 1.44 };
+RACK.sit = Math.sqrt((BALL_R + RACK.tube) ** 2 - RACK.gap ** 2);   // ball centre above the rail line
+const railY = (z) => RACK.y0 + z * RACK.slope;
+const slotPos = (slot, out = new THREE.Vector3()) => {
+  const z = RACK.z0 + slot * RACK.step;
+  return out.set(0, railY(z) + RACK.sit, z);
+};
+function rackFrameGeometry() {
+  const parts = [], m = new THREE.Matrix4(), q = new THREE.Quaternion();
+  const T = RACK.tube, zA = RACK.z0 - BALL_R - T, zB = RACK.z0 + 4 * RACK.step + BALL_R + 0.06;
+  const add = (geo, pos, rot) => {
+    q.setFromEuler(rot || new THREE.Euler());
+    parts.push(geo.applyMatrix4(m.compose(pos, q, new THREE.Vector3(1, 1, 1))));
+  };
+  const tubeZ = (len, x, y, z, tilt = 0) => add(new THREE.CylinderGeometry(T, T, len, 6), new THREE.Vector3(x, y, z), new THREE.Euler(Math.PI / 2 - tilt, 0, 0));
+  const railLen = zB - zA, railMid = (zA + zB) / 2;
+  for (const x of [-RACK.gap, RACK.gap]) tubeZ(railLen / Math.cos(Math.atan(RACK.slope)), x, railY(railMid), railMid, Math.atan(RACK.slope));
+  for (const z of [zA, zB]) {
+    const top = railY(z) + 0.13;
+    for (const x of [-RACK.gap, RACK.gap]) add(new THREE.CylinderGeometry(T, T, top - 0.08, 6), new THREE.Vector3(x, 0.08 + (top - 0.08) / 2, z));
+    add(new THREE.TorusGeometry(RACK.gap, T, 5, 10, Math.PI), new THREE.Vector3(0, top, z));        // end-stop arch
+    add(new THREE.CylinderGeometry(T * 1.3, T * 1.3, 0.42, 6), new THREE.Vector3(0, 0.08, z), new THREE.Euler(0, 0, Math.PI / 2)); // foot
+    for (const x of [-0.19, 0.19]) {
+      add(new THREE.CylinderGeometry(0.012, 0.012, 0.04, 5), new THREE.Vector3(x, 0.055, z));        // caster stem
+      add(new THREE.CylinderGeometry(0.032, 0.032, 0.025, 8), new THREE.Vector3(x, 0.032, z), new THREE.Euler(0, 0, Math.PI / 2)); // wheel
+    }
+  }
+  tubeZ(zB - zA, 0, 0.22, railMid);                                                                    // bottom stretcher
+  for (const z of [zA, zB]) add(new THREE.CylinderGeometry(T, T, 0.14, 6), new THREE.Vector3(0, 0.15, z)); // stretcher drop
+  return mergeGeometries(parts.map((g) => g.toNonIndexed()));
+}
+const RACK_BALLS = 25;
+let rackInst = null;           // { normal, money } InstancedMesh
+const _m4 = new THREE.Matrix4(), _zero = new THREE.Matrix4().makeScale(0, 0, 0);
+function makeRackInstances() {
+  const mk = (geo, mat) => {
+    const im = new THREE.InstancedMesh(geo, mat, RACK_BALLS);
+    im.castShadow = true; im.frustumCulled = false;
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < RACK_BALLS; i++) im.setMatrixAt(i, _zero);
+    scene.add(im);
+    return im;
+  };
+  rackInst = { normal: mk(BALL_GEO, BALL_MAT), money: mk(MONEY_GEO, MONEY_MAT) };
+}
+function refreshRackInstances() {      // after the real ball model loads
+  rackInst.normal.geometry = BALL_GEO; rackInst.normal.material = BALL_MAT;
+  rackInst.money.geometry = MONEY_GEO; rackInst.money.material = MONEY_MAT;
+}
+function syncRackBalls() {
+  for (const r of racks) {
+    if (r.deep) continue;
+    for (const b of r.balls) {
+      const n = b.userData.inst;
+      if (b.visible) { b.updateWorldMatrix(true, false); _m4.copy(b.matrixWorld); } else _m4.copy(_zero);
+      rackInst.money.setMatrixAt(n, b.visible && b.userData.kind ? _m4 : _zero);
+      rackInst.normal.setMatrixAt(n, b.visible && !b.userData.kind ? _m4 : _zero);
+    }
+  }
+  rackInst.normal.instanceMatrix.needsUpdate = rackInst.money.instanceMatrix.needsUpdate = true;
+}
+// a ball was taken: the ones behind it roll forward one slot
+function rollRack(r) {
+  let moved = false;
+  const left = r.balls.filter((b) => !b.userData.taken);
+  left.forEach((b, k) => { if (b.userData.slot !== k) { b.userData.slot = k; moved = true; } });
+  if (moved) { setTimeout(() => sfx.roll(), 60); setTimeout(() => sfx.clunk(), 380); }
+}
+function updateRacks(dt) {
+  for (const r of racks) {
+    if (r.deep) continue;
+    for (const b of r.balls) {
+      const target = slotPos(b.userData.slot, _a);
+      const dz = target.z - b.position.z;
+      if (Math.abs(dz) < 1e-4) continue;
+      const step = Math.sign(dz) * Math.min(Math.abs(dz), 1.1 * dt);
+      b.position.z += step;
+      b.position.y = railY(b.position.z) + RACK.sit;
+      b.rotateX(step / BALL_R);
+    }
+  }
+  if (rackInst) syncRackBalls();
+}
 function buildRacks() {
-  const railGeo = new THREE.CylinderGeometry(0.018, 0.018, 1.36, 8);
-  const legGeo = new THREE.BoxGeometry(0.04, 0.95, 0.04);
+  const frameGeo = rackFrameGeometry();
   const pedGeo = new THREE.CylinderGeometry(0.16, 0.24, 1.0, 16);
   const pedMat = new THREE.MeshStandardMaterial({ color: 0x1f8fff, roughness: 0.3, metalness: 0.6, emissive: 0x0a2a66 });
+  makeRackInstances();
+  let inst = 0;
   STATIONS.forEach((st) => {
     const spot = st.pos;
     const f = HOOP.clone().setY(0).sub(spot).normalize();
@@ -316,43 +405,48 @@ function buildRacks() {
     const g = new THREE.Group();
     g.position.copy(spot).addScaledVector(r, -0.78).addScaledVector(f, 0.15);
     g.rotation.y = Math.atan2(f.x, f.z);
-    const parts = [];
-    if (st.deep) {
+    if (st.deep) {   // long-shot pedestal (unchanged)
       const ped = new THREE.Mesh(pedGeo, pedMat);
       ped.position.y = 0.5; ped.castShadow = true; g.add(ped);
       const b = ballMesh('deep');
       b.position.set(0, 1.12, 0);
       g.add(b);
       scene.add(g);
-      racks.push({ group: g, balls: [b], parts: [], deep: true });
+      racks.push({ group: g, balls: [b], frame: null, deep: true });
       return;
     }
-    for (const sx of [-0.075, 0.075]) {
-      const rail = new THREE.Mesh(railGeo, rackMetal);
-      rail.rotation.x = Math.PI / 2; rail.position.set(sx, 0.95, 0); g.add(rail); parts.push(rail);
-      for (const sz of [-0.62, 0.62]) {
-        const leg = new THREE.Mesh(legGeo, rackMetal);
-        leg.position.set(sx * 2.2, 0.475, sz); leg.rotation.z = sx > 0 ? -0.18 : 0.18; leg.castShadow = true;
-        g.add(leg); parts.push(leg);
-      }
-    }
+    const frame = new THREE.Mesh(frameGeo, rackBlack);
+    frame.castShadow = true;
+    g.add(frame);
     const balls = [];
     for (let i = 0; i < 5; i++) {
-      const b = ballMesh(false);
-      b.position.set(0, 1.05, -0.52 + i * 0.26);
+      const b = new THREE.Object3D();       // placeholder; drawn by the shared InstancedMesh
+      const halo = new THREE.Sprite(haloMat);
+      halo.scale.setScalar(0.62);
+      b.add(halo);
+      b.userData = { halo, inst: inst++, slot: i, kind: false, taken: false, spin: Math.random() * Math.PI * 2 };
       g.add(b); balls.push(b);
     }
     scene.add(g);
-    racks.push({ group: g, balls, parts });
+    racks.push({ group: g, balls, frame });
   });
 }
 const isMoney = (st, i) => (STATIONS[st].deep ? 'deep' : STATIONS[st].rack === game.moneyRack || i === 4);
 const ballPts = (kind) => (kind === 'deep' ? 3 : kind ? 2 : 1);
 function dressRacks() {
   racks.forEach((r, ri) => {
-    r.parts.forEach((p) => (p.material = STATIONS[ri].rack === game.moneyRack ? rackGold : rackMetal));
-    r.balls.forEach((b, i) => { b.visible = true; setMoney(b, isMoney(ri, i)); });
+    if (r.deep) { r.balls[0].visible = true; setMoney(r.balls[0], 'deep'); return; }
+    r.frame.material = STATIONS[ri].rack === game.moneyRack ? rackGold : rackBlack;
+    r.balls.forEach((b, i) => {
+      const kind = isMoney(ri, i);
+      Object.assign(b.userData, { kind, slot: i, taken: false });
+      b.userData.halo.visible = !!kind;
+      b.visible = true;
+      slotPos(i, b.position);
+      b.rotation.set(b.userData.spin, b.userData.spin * 0.7, 0);
+    });
   });
+  if (rackInst) syncRackBalls();
 }
 
 // ---------------------------------------------------------------- physics
@@ -407,7 +501,7 @@ const SND = 'assets/kenney/sounds/';
 const five = (n) => [0, 1, 2, 3, 4].map((i) => `impact/${n}_00${i}.mp3`);
 const SAMPLE_FILES = {
   bounce: five('impactSoft_heavy'), rim: five('impactMetal_light'), board: five('impactWood_heavy'),
-  squeak: five('footstep_wood'), click: ['interface/click_001.mp3'],
+  squeak: five('footstep_wood'), roll: five('impactSoft_medium'), clunk: five('impactPlank_medium'), click: ['interface/click_001.mp3'],
   hit: ['jingles/jingles_HIT00.mp3'], hitBig: ['jingles/jingles_HIT05.mp3'], win: ['jingles/jingles_SAX00.mp3'], best: ['jingles/jingles_SAX04.mp3'],
   '1': ['announcer/1.mp3'], '2': ['announcer/2.mp3'], '3': ['announcer/3.mp3'], begin: ['announcer/begin.mp3'], ready: ['announcer/ready.mp3'],
   time: ['announcer/time.mp3'], you_win: ['announcer/you_win.mp3'], game_over: ['announcer/game_over.mp3'],
@@ -466,6 +560,8 @@ const sfx = {
   rim: (v) => sample('rim', 0.2 + 0.8 * v, rand(0.95, 1.1)) || synth.rim(v),
   board: (v) => sample('board', 0.25 + 0.8 * v, rand(0.9, 1.05)) || synth.board(v),
   click: () => sample('click', 0.6) || synth.click(),
+  roll: () => sample('roll', 0.35, rand(0.8, 0.95)),
+  clunk: () => sample('clunk', 0.4, rand(0.95, 1.1)),
   squeak: () => { sample('squeak', 0.7, 1.2); setTimeout(() => sample('squeak', 0.5, 1.35), 160); },
   say: (word) => sample(word, 1),
   jingle: (big, best) => sample(best ? 'best' : big ? 'win' : 'hit', 0.45),
@@ -652,9 +748,11 @@ function resetGame() {
 }
 
 function startPickup() {
-  const b = racks[player.rack].balls[player.ball];
+  const rk = racks[player.rack], b = rk.balls[player.ball];
   b.getWorldPosition(held.from);
   b.visible = false;
+  b.userData.taken = true;
+  if (!rk.deep) rollRack(rk);
   setMoney(held.mesh, isMoney(player.rack, player.ball));
   held.mesh.visible = held.visible = true;
   held.pos.copy(held.from);
@@ -1194,6 +1292,7 @@ function loop(now) {
   haloMat.opacity = 0.75 + Math.sin(now / 180) * 0.25;
   arena.update(dt, now / 1000);
   updateFx(dt);
+  updateRacks(dt);
   updateCamera(dt);
   updateMeter();
   renderer.render(scene, camera);
