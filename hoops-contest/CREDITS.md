@@ -5,5 +5,10 @@
   - `assets/Michelle.glb` — "Michelle"
   - `assets/Soldier.glb` — "Vanguard" with idle/run animations
   Free to use in projects under Mixamo's terms.
+- **Quaternius** — [quaternius.com](https://quaternius.com), CC0 1.0 (public domain). Thank you, Quaternius! ([Patreon](https://www.patreon.com/quaternius))
+  - *Universal Base Characters* (Standard) → `assets/quaternius/characters/`: `Superhero_Male_FullBody.gltf`, `Superhero_Female_FullBody.gltf`, plus hairstyles and eyebrows rigged to the head bone (`Hair_*.gltf`, `Eyebrows_*.gltf`) and their textures
+  - *Universal Animation Library* (Standard) → `assets/quaternius/animations/UAL1_Standard.glb`
+  - *Universal Animation Library 2* (Standard) → `assets/quaternius/animations/UAL2_Standard.glb`, and its `Mannequin_F.glb` in `assets/quaternius/characters/`
+  - glTF/GLB versions only. The root-motion (`_RM`) animation copies and the "Origin at 0" hairstyle copies were left out to keep the site small. PNGs were losslessly recompressed, and two texture links in the Superhero files were pointed at the pack's real eye/hair normal maps.
 - **Libraries** — [three.js](https://threejs.org) r170 (MIT) and [Rapier](https://rapier.rs) physics 0.14 (Apache-2.0), loaded from jsDelivr.
 - Arena, court, crowd, jumbotron, banners, ball textures and all sounds are made in code.
