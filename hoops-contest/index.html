@@ -175,6 +175,31 @@
     #spots .spot.on text { fill: #0b1f6b; }
     #moneyPick { font-size: 26px; font-weight: 900; min-width: 260px; }
 
+    /* ---------- controller (an extra input; touch is unchanged) ---------- */
+    #shootBtn { transition: opacity .35s; }
+    body.pad-on #shootBtn { opacity: 0; }            /* fades out while a controller is in use; a touch brings it back */
+    body.pad-on #home { opacity: .35; }
+    .pad-sel { outline: 5px solid #fff; outline-offset: 5px; }
+    .btn.pad-sel { transform: scale(1.06); }
+    .seg button.pad-sel { outline-offset: -7px; background: rgba(255,255,255,.3); }
+    .seg button.on.pad-sel { background: #35e06f; }
+    #spots .spot.pad-sel circle { stroke: #fff; stroke-width: .4; }
+    #spots .spot.pad-sel { outline: none; filter: drop-shadow(0 0 .3px #fff); }
+    #padKeys {
+      display: none; position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 31;
+      pointer-events: none; white-space: nowrap; font-weight: 900; font-size: 16px; padding: 6px 16px;
+      background: rgba(0,0,0,.65); border: 2px solid rgba(255,255,255,.3); border-radius: 14px;
+    }
+    body.pad-on #padKeys:not(:empty) { display: block; }
+    body[data-screen="pause"] #padKeys { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
+    #padToast {
+      position: fixed; left: 50%; top: max(60px, calc(env(safe-area-inset-top) + 50px)); transform: translateX(-50%); z-index: 40;
+      pointer-events: none; opacity: 0; white-space: nowrap; font-weight: 900; font-size: 18px; padding: 8px 18px;
+      background: rgba(10,15,31,.9); border: 2px solid #35e06f; border-radius: 14px;
+    }
+    #padToast.show { animation: toast 3.2s ease-out forwards; }
+    @keyframes toast { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
     #rotate { display: none; }
     @media (orientation: portrait) {
       #rotate {
@@ -275,6 +300,18 @@
     </div>
     <div class="best" id="bestOver"></div>
   </div>
+
+  <div id="pause" class="overlay" hidden>
+    <h1>⏸ Paused</h1>
+    <p>Your time is stopped.</p>
+    <div class="row">
+      <button class="btn" id="resume">▶ Resume</button>
+      <button class="btn grey" id="quit">🏠 Quit to menu</button>
+    </div>
+  </div>
+
+  <div id="padKeys"></div>
+  <div id="padToast"></div>
 
   <div id="rotate"><span>📱</span>Turn your iPad sideways!</div>
 
