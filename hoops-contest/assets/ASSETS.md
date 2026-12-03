@@ -4,7 +4,20 @@ Credits for everything are in `../CREDITS.md`.
 
 ## Players: `quaternius/`
 - `characters/`: `Superhero_Male_FullBody.gltf`, `Superhero_Female_FullBody.gltf`, hairstyles and eyebrows rigged to the head bone (`Hair_*.gltf`, `Eyebrows_*.gltf`), and `Mannequin_F.glb`.
-- `animations/UAL1_Standard.glb`, `UAL2_Standard.glb`: hundreds of clips on the same rig as the characters, so no retargeting is needed. Log the clip names first, then pick idle, run, jump, shoot and celebrate.
+- `animations/UAL1_Standard.glb`, `UAL2_Standard.glb`: 86 general clips on the same rig as the characters (idle, jog, sprint, jump start/loop/land, dances, `Yes`, `OverhandThrow`...). They have **no basketball moves**, so use the mocap clips below for those.
+
+## Real basketball moves and crowd reactions: `mocap/`
+Motion-capture clips already retargeted onto the Quaternius rig (same bone names as the superhero characters), so they play directly on those characters:
+```js
+const lib = await loader.loadAsync('assets/mocap/basketball_moves.glb');
+const clip = THREE.AnimationClip.findByName(lib.animations, 'Three_Point_Shot');
+mixer.clipAction(clip).play(); // mixer on the loaded Superhero character
+```
+- `basketball_moves.glb` (23 clips): `Stationary_Dribble`, `Dribble_01`–`Dribble_06`, `Chest_Pass_01`, `Chest_Pass_02`, `Behind_The_Back_Pass`, `Inbound_Pass_01`, `Defensive_Stance`, `Defense_And_Block`, `Shot_Block_01`, `Shot_Block_02`, `Layup`, `Mid_Range_Shot`, `Mid_Range_Jump_Shot`, `Slam_Dunk_01`, `Slam_Dunk_02`, `Free_Throw`, `Three_Point_Shot`, `Game_Winning_Shot`.
+- `crowd_reactions.glb` (22 clips): `Sitting_Clapping`, `Standing_Clapping`, `Clapping_Hands_Up`, `Clapping_And_Agree`, `Fist_Up_Cheering`, `Swaying_Arms`, `Hands_Up_Swaying`, `Hands_Up_Looking_Up`, `Peace_Sign_Pose`, `Hang_Loose_Pose`, `Rock_On_Pose`, `Standing_Selfie`, `Sitting_Phone_Video`, `Head_Dancing`, `Clap_Twice_Hand_Up`, `Scratch_Neck`, `Pointing_Up_Cheering`, `Standing_Texting`, `Sitting_Texting_And_Video`, `Standing_Drinking`, `Holding_Cup_Nodding`, `Pointing_And_Laughing`.
+- 30 fps. The clips are real recorded moves, so they include **root motion**: the `pelvis` moves across the floor (a layup or dunk travels about 1.5 m). Either let the player travel with it, or zero the pelvis X/Y horizontal track values for an in-place version. The dribble clips are long (10–28 s), so loop or trim a section. Shots are full sequences (setup, shot, follow-through), so cut the release frame to time the ball launch.
+- The ball is not part of the clips. Attach the ball to `hand_r` during dribbles and shots, then release it at the shot frame.
+- The crowd: animating many skinned characters is heavy on iPad. Use a few animated fans near the court, each with a different clip and start time, and flat billboards or simple shapes for the rest.
 
 ## Ball and hoops: `sketchfab/`
 Both use meshopt compression, so the loader needs:

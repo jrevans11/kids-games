@@ -15,5 +15,6 @@
 - **Sketchfab models, Sketchfab Standard license** (https://sketchfab.com/licenses) → `assets/sketchfab/`. Used inside this game only. Please don't copy or republish these model files on their own. Changes made: unused parts removed, textures resized to WebP, geometry compressed.
   - "Basketball | (FREE) Game-Ready PBR, 3 LODs" (https://sketchfab.com/3d-models/basketball-free-game-ready-pbr-3-lods-468f47039fcc47dbaf2fd7f7b41a3e70) by TheHighPSI → `basketball.glb`
   - "Basket Ball Court – Game Ready Asset" (https://sketchfab.com/3d-models/basket-ball-court-game-ready-asset-aeaf653232a5440cbd21aa6c1dafeef2) by 4M CgiWorks → `streetball_court.glb` (whole court) and `hoops_backboards.glb` (hoops, backboards and support only)
+- **Anderson Rohr**: "Free mocap pack 09: Basketball" and "Free mocap pack 04: Crowd Reactions" (andersonrohr.gumroad.com), free for personal and commercial use → `assets/mocap/`. UE5 versions retargeted onto the Quaternius rig and saved as GLB animation libraries. Thank you, Anderson!
 - **Libraries** — [three.js](https://threejs.org) r170 (MIT) and [Rapier](https://rapier.rs) physics 0.14 (Apache-2.0), loaded from jsDelivr.
 - Arena, court, crowd, jumbotron, banners, ball textures and all sounds are made in code.
