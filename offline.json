@@ -1,0 +1,606 @@
+{
+ "games": {
+  "hoops-contest": {
+   "title": "Dunk & 3-Point Contest",
+   "emoji": "🏀",
+   "bytes": 14489258,
+   "files": {
+    "/hoops-contest/": {
+     "size": 17906,
+     "hash": "b60cbd05b585"
+    },
+    "/fonts/fonts.css": {
+     "size": 922,
+     "hash": "d45c1e264a73"
+    },
+    "/fonts/lilita-one-latin-400-normal.woff2": {
+     "size": 10672,
+     "hash": "3b71f6c24c7e"
+    },
+    "/fonts/nunito-latin-600-normal.woff2": {
+     "size": 16556,
+     "hash": "ce661d0099c8"
+    },
+    "/fonts/nunito-latin-900-normal.woff2": {
+     "size": 16676,
+     "hash": "af8c841fe13e"
+    },
+    "/hoops-contest/arena.js": {
+     "size": 24534,
+     "hash": "dc405189fa9d"
+    },
+    "/hoops-contest/assets/kenney/particles/flame_02.webp": {
+     "size": 11832,
+     "hash": "a915282016ae"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/1.mp3": {
+     "size": 8194,
+     "hash": "25599ce9c82e"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/2.mp3": {
+     "size": 7985,
+     "hash": "8b1148a720fd"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/3.mp3": {
+     "size": 8612,
+     "hash": "24bb5830a068"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/begin.mp3": {
+     "size": 10284,
+     "hash": "f0c64c9c7f2c"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/game_over.mp3": {
+     "size": 14672,
+     "hash": "092e30b16ca8"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/ready.mp3": {
+     "size": 8821,
+     "hash": "c4d9b2b6d73d"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/time.mp3": {
+     "size": 9866,
+     "hash": "46726cfc1c0b"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/you_win.mp3": {
+     "size": 10493,
+     "hash": "6830d1527fb1"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/footstep_wood_000.mp3": {
+     "size": 2760,
+     "hash": "515ed40af408"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/footstep_wood_001.mp3": {
+     "size": 2551,
+     "hash": "dc936f3c1da4"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/footstep_wood_002.mp3": {
+     "size": 2551,
+     "hash": "10fa4dc01d1c"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/footstep_wood_003.mp3": {
+     "size": 2551,
+     "hash": "a7d6f822f0f6"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/footstep_wood_004.mp3": {
+     "size": 2551,
+     "hash": "a3ae889d1f17"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactMetal_light_000.mp3": {
+     "size": 3596,
+     "hash": "65a996501e07"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactMetal_light_001.mp3": {
+     "size": 2551,
+     "hash": "901e54ca630b"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactMetal_light_002.mp3": {
+     "size": 2342,
+     "hash": "87567b46bd0d"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactMetal_light_003.mp3": {
+     "size": 4432,
+     "hash": "5b284247328b"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactMetal_light_004.mp3": {
+     "size": 2342,
+     "hash": "f7f46b3a0362"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactPlank_medium_000.mp3": {
+     "size": 6731,
+     "hash": "617a7f128e64"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactPlank_medium_001.mp3": {
+     "size": 6731,
+     "hash": "ab75e3242bf2"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactPlank_medium_002.mp3": {
+     "size": 6731,
+     "hash": "451f80cb8227"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactPlank_medium_003.mp3": {
+     "size": 6731,
+     "hash": "03d3e824b52a"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactPlank_medium_004.mp3": {
+     "size": 6731,
+     "hash": "6539ac3fad56"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactSoft_heavy_000.mp3": {
+     "size": 4850,
+     "hash": "8ccb78b11702"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactSoft_heavy_001.mp3": {
+     "size": 5059,
+     "hash": "b2529c926737"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactSoft_heavy_002.mp3": {
+     "size": 5059,
+     "hash": "c205e1434f7b"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactSoft_heavy_003.mp3": {
+     "size": 4850,
+     "hash": "b9a798bcbf60"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactSoft_heavy_004.mp3": {
+     "size": 4641,
+     "hash": "f3eba574aca4"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactSoft_medium_000.mp3": {
+     "size": 1506,
+     "hash": "ec1232f01b88"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactSoft_medium_001.mp3": {
+     "size": 1924,
+     "hash": "568628db19a9"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactSoft_medium_002.mp3": {
+     "size": 1715,
+     "hash": "52245d8d912c"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactSoft_medium_003.mp3": {
+     "size": 1715,
+     "hash": "dfa6a26ac5c6"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactSoft_medium_004.mp3": {
+     "size": 1715,
+     "hash": "2a720946ebb5"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactWood_heavy_000.mp3": {
+     "size": 2969,
+     "hash": "19f8adeae176"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactWood_heavy_001.mp3": {
+     "size": 2969,
+     "hash": "1f7c77b4f685"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactWood_heavy_002.mp3": {
+     "size": 2969,
+     "hash": "448f6adb58b0"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactWood_heavy_003.mp3": {
+     "size": 2969,
+     "hash": "0decd150b2ae"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactWood_heavy_004.mp3": {
+     "size": 2969,
+     "hash": "8b25ae2a48b4"
+    },
+    "/hoops-contest/assets/kenney/sounds/interface/click_001.mp3": {
+     "size": 1297,
+     "hash": "0c6f9c915d4f"
+    },
+    "/hoops-contest/assets/kenney/sounds/jingles/jingles_HIT00.mp3": {
+     "size": 4120,
+     "hash": "bee4f8de5a16"
+    },
+    "/hoops-contest/assets/kenney/sounds/jingles/jingles_HIT05.mp3": {
+     "size": 8195,
+     "hash": "08c63319c5ab"
+    },
+    "/hoops-contest/assets/kenney/sounds/jingles/jingles_SAX00.mp3": {
+     "size": 5374,
+     "hash": "0e9aedf9e817"
+    },
+    "/hoops-contest/assets/kenney/sounds/jingles/jingles_SAX04.mp3": {
+     "size": 5374,
+     "hash": "aefd78d545fd"
+    },
+    "/hoops-contest/assets/Michelle.glb": {
+     "size": 3276888,
+     "hash": "316753b361f0"
+    },
+    "/hoops-contest/assets/polyhaven/court_floor_maple_arm.webp": {
+     "size": 176716,
+     "hash": "ad7805fbb873"
+    },
+    "/hoops-contest/assets/polyhaven/court_floor_maple_color.webp": {
+     "size": 937114,
+     "hash": "f03180e9b2d0"
+    },
+    "/hoops-contest/assets/polyhaven/court_floor_maple_normal.webp": {
+     "size": 271838,
+     "hash": "a4b8e95b9c8d"
+    },
+    "/hoops-contest/assets/sketchfab/basketball.glb": {
+     "size": 587252,
+     "hash": "260aaca14e7a"
+    },
+    "/hoops-contest/assets/Soldier.glb": {
+     "size": 2160468,
+     "hash": "3b2df6d24897"
+    },
+    "/hoops-contest/assets/Xbot.glb": {
+     "size": 2930032,
+     "hash": "c7198793486e"
+    },
+    "/hoops-contest/characters.js": {
+     "size": 7812,
+     "hash": "b480e3993288"
+    },
+    "/hoops-contest/gamepad.js": {
+     "size": 9209,
+     "hash": "81c1414589fe"
+    },
+    "/hoops-contest/main.js": {
+     "size": 62112,
+     "hash": "73fb25ca6eac"
+    },
+    "/vendor/rapier3d-compat-0.14.0/rapier.es.js": {
+     "size": 2059628,
+     "hash": "0000761c305e"
+    },
+    "/vendor/three-0.170.0/build/three.module.js": {
+     "size": 1314681,
+     "hash": "0399d7f2a6a4"
+    },
+    "/vendor/three-0.170.0/examples/jsm/curves/NURBSCurve.js": {
+     "size": 2534,
+     "hash": "38a06860e62b"
+    },
+    "/vendor/three-0.170.0/examples/jsm/curves/NURBSUtils.js": {
+     "size": 9150,
+     "hash": "83474dd2120b"
+    },
+    "/vendor/three-0.170.0/examples/jsm/environments/RoomEnvironment.js": {
+     "size": 3606,
+     "hash": "a41e91981bed"
+    },
+    "/vendor/three-0.170.0/examples/jsm/libs/fflate.module.js": {
+     "size": 89384,
+     "hash": "634a59693a60"
+    },
+    "/vendor/three-0.170.0/examples/jsm/libs/meshopt_decoder.module.js": {
+     "size": 24850,
+     "hash": "56d88825d199"
+    },
+    "/vendor/three-0.170.0/examples/jsm/loaders/FBXLoader.js": {
+     "size": 102995,
+     "hash": "ca58b2a7f8cf"
+    },
+    "/vendor/three-0.170.0/examples/jsm/loaders/GLTFLoader.js": {
+     "size": 110273,
+     "hash": "72125f26c5de"
+    },
+    "/vendor/three-0.170.0/examples/jsm/utils/BufferGeometryUtils.js": {
+     "size": 31768,
+     "hash": "1fbbb6214482"
+    },
+    "/vendor/three-0.170.0/examples/jsm/utils/SkeletonUtils.js": {
+     "size": 8802,
+     "hash": "24ebe3b49ae2"
+    }
+   }
+  },
+  "leaf-blower": {
+   "title": "Leaf Blower Simulator",
+   "emoji": "🍂",
+   "bytes": 44104273,
+   "files": {
+    "/leaf-blower/": {
+     "size": 13551,
+     "hash": "f895253e00c2"
+    },
+    "/fonts/fonts.css": {
+     "size": 922,
+     "hash": "d45c1e264a73"
+    },
+    "/fonts/lilita-one-latin-400-normal.woff2": {
+     "size": 10672,
+     "hash": "3b71f6c24c7e"
+    },
+    "/fonts/nunito-latin-900-normal.woff2": {
+     "size": 16676,
+     "hash": "af8c841fe13e"
+    },
+    "/leaf-blower/assets/ambientcg/lawn_grass_a_color.webp": {
+     "size": 381318,
+     "hash": "b86c5a510d3d"
+    },
+    "/leaf-blower/assets/ambientcg/lawn_grass_a_normal.webp": {
+     "size": 544850,
+     "hash": "720b4c86e50a"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_brown_oak_01.webp": {
+     "size": 9178,
+     "hash": "7486b362a8ae"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_brown_oak_04.webp": {
+     "size": 9900,
+     "hash": "1005bba3457d"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_brown_oak_07.webp": {
+     "size": 11506,
+     "hash": "cceb0d78f9cb"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_maple_mixed_01.webp": {
+     "size": 13664,
+     "hash": "92781267bbdd"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_maple_mixed_03.webp": {
+     "size": 12912,
+     "hash": "13c7b207d402"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_maple_mixed_05.webp": {
+     "size": 13732,
+     "hash": "6dc4b5fa46ab"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_maple_mixed_07.webp": {
+     "size": 10802,
+     "hash": "7eb9c5957990"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_maple_mixed_09.webp": {
+     "size": 12482,
+     "hash": "81b491c65150"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_red_beech_01.webp": {
+     "size": 9434,
+     "hash": "ee261f7356c3"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_red_beech_03.webp": {
+     "size": 10404,
+     "hash": "5ea072648417"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_tan_oak_02.webp": {
+     "size": 6892,
+     "hash": "b11bca193c99"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_tan_oak_06.webp": {
+     "size": 7162,
+     "hash": "aa478c2d9042"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_tan_oak_11.webp": {
+     "size": 5328,
+     "hash": "1638b2aaa442"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_yellow_elm_01.webp": {
+     "size": 7912,
+     "hash": "383cea44e056"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_yellow_elm_03.webp": {
+     "size": 9550,
+     "hash": "ac4a5cd7aa98"
+    },
+    "/leaf-blower/assets/ambientcg/leaves/leaf_yellow_elm_05.webp": {
+     "size": 9752,
+     "hash": "0f72ac237269"
+    },
+    "/leaf-blower/assets/ambientcg/scattered_leaves_color.webp": {
+     "size": 342132,
+     "hash": "13b29e0ad86e"
+    },
+    "/leaf-blower/assets/ambientcg/scattered_leaves_normal.webp": {
+     "size": 338490,
+     "hash": "afa891c5900c"
+    },
+    "/leaf-blower/assets/kenney/smoke/white_puff/whitepuff03.webp": {
+     "size": 13948,
+     "hash": "ae2f0bcd2330"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_concrete_000.mp3": {
+     "size": 1297,
+     "hash": "e24cbc6ee7b4"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_concrete_001.mp3": {
+     "size": 1506,
+     "hash": "2b808be048f2"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_concrete_002.mp3": {
+     "size": 1506,
+     "hash": "da4cad488f5a"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_concrete_003.mp3": {
+     "size": 1506,
+     "hash": "d5e07c852862"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_concrete_004.mp3": {
+     "size": 1506,
+     "hash": "965cb9c28ce8"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_grass_000.mp3": {
+     "size": 6731,
+     "hash": "b612c866f51c"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_grass_001.mp3": {
+     "size": 5895,
+     "hash": "2a83066dcea9"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_grass_002.mp3": {
+     "size": 6104,
+     "hash": "c65a4738e20c"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_grass_003.mp3": {
+     "size": 5895,
+     "hash": "4068dba5f949"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_grass_004.mp3": {
+     "size": 5268,
+     "hash": "5572c1a5428f"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_snow_000.mp3": {
+     "size": 3596,
+     "hash": "399233a90aca"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_snow_001.mp3": {
+     "size": 3596,
+     "hash": "604ac0f50b9f"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_snow_002.mp3": {
+     "size": 3596,
+     "hash": "c7eb550400ff"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_snow_003.mp3": {
+     "size": 3596,
+     "hash": "dc4735b79df5"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/footstep_snow_004.mp3": {
+     "size": 3596,
+     "hash": "b282cca3046c"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/impactSoft_medium_000.mp3": {
+     "size": 1506,
+     "hash": "ec1232f01b88"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/impactSoft_medium_001.mp3": {
+     "size": 1924,
+     "hash": "568628db19a9"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/impactSoft_medium_002.mp3": {
+     "size": 1715,
+     "hash": "52245d8d912c"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/impactSoft_medium_003.mp3": {
+     "size": 1715,
+     "hash": "dfa6a26ac5c6"
+    },
+    "/leaf-blower/assets/kenney/sounds/impact/impactSoft_medium_004.mp3": {
+     "size": 1715,
+     "hash": "2a720946ebb5"
+    },
+    "/leaf-blower/assets/kenney/sounds/interface/click_002.mp3": {
+     "size": 670,
+     "hash": "abcabb824da2"
+    },
+    "/leaf-blower/assets/kenney/sounds/interface/confirmation_002.mp3": {
+     "size": 4850,
+     "hash": "4af195330052"
+    },
+    "/leaf-blower/assets/kenney/sounds/interface/error_004.mp3": {
+     "size": 1297,
+     "hash": "fab08a4fa4a5"
+    },
+    "/leaf-blower/assets/kenney/sounds/interface/select_002.mp3": {
+     "size": 879,
+     "hash": "c9c0b5f5429f"
+    },
+    "/leaf-blower/assets/kenney/sounds/jingles/jingles_STEEL10.mp3": {
+     "size": 11643,
+     "hash": "6921946cefa8"
+    },
+    "/leaf-blower/assets/lolipop/bushes.glb": {
+     "size": 1607024,
+     "hash": "cc5d8e1a0724"
+    },
+    "/leaf-blower/assets/lolipop/clover.glb": {
+     "size": 331956,
+     "hash": "d2a3a82c34f3"
+    },
+    "/leaf-blower/assets/lolipop/daisies.glb": {
+     "size": 1016248,
+     "hash": "8622802843ed"
+    },
+    "/leaf-blower/assets/lolipop/grass_clumps.glb": {
+     "size": 539376,
+     "hash": "38fdb7c84e14"
+    },
+    "/leaf-blower/assets/lolipop/ivy.glb": {
+     "size": 4268612,
+     "hash": "4d312fcf5382"
+    },
+    "/leaf-blower/assets/lolipop/lilacs.glb": {
+     "size": 3758776,
+     "hash": "5034a909c206"
+    },
+    "/leaf-blower/assets/lolipop/maple_trees_autumn.glb": {
+     "size": 6561104,
+     "hash": "552046e5ef11"
+    },
+    "/leaf-blower/assets/lolipop/oak_trees_autumn.glb": {
+     "size": 10675508,
+     "hash": "382dd52d8a89"
+    },
+    "/leaf-blower/assets/polyhaven/autumn_sky_2k.hdr": {
+     "size": 4374736,
+     "hash": "17f761210491"
+    },
+    "/leaf-blower/assets/polyhaven/driveway_concrete_color.webp": {
+     "size": 230330,
+     "hash": "082c20be99bf"
+    },
+    "/leaf-blower/assets/polyhaven/driveway_concrete_normal.webp": {
+     "size": 504284,
+     "hash": "90bf13872234"
+    },
+    "/leaf-blower/assets/polyhaven/fence_planks_color.webp": {
+     "size": 211792,
+     "hash": "c5d9a8d138d6"
+    },
+    "/leaf-blower/assets/polyhaven/fence_planks_normal.webp": {
+     "size": 189538,
+     "hash": "3c5af4bb97b0"
+    },
+    "/leaf-blower/assets/polyhaven/mulch_color.webp": {
+     "size": 411344,
+     "hash": "d03500407da8"
+    },
+    "/leaf-blower/assets/polyhaven/mulch_normal.webp": {
+     "size": 484108,
+     "hash": "4cba3c6202c3"
+    },
+    "/leaf-blower/assets/polyhaven/walkway_pavers_arm.webp": {
+     "size": 85358,
+     "hash": "89e460e763fc"
+    },
+    "/leaf-blower/assets/polyhaven/walkway_pavers_color.webp": {
+     "size": 182764,
+     "hash": "4a0eb9359598"
+    },
+    "/leaf-blower/assets/polyhaven/walkway_pavers_normal.webp": {
+     "size": 158316,
+     "hash": "13a11ef6a21e"
+    },
+    "/leaf-blower/assets/Xbot.glb": {
+     "size": 2930032,
+     "hash": "c7198793486e"
+    },
+    "/leaf-blower/main.js": {
+     "size": 124213,
+     "hash": "1d30a4d46446"
+    },
+    "/vendor/rapier3d-compat-0.14.0/rapier.es.js": {
+     "size": 2059628,
+     "hash": "0000761c305e"
+    },
+    "/vendor/three-0.170.0/build/three.module.js": {
+     "size": 1314681,
+     "hash": "0399d7f2a6a4"
+    },
+    "/vendor/three-0.170.0/examples/jsm/libs/meshopt_decoder.module.js": {
+     "size": 24850,
+     "hash": "56d88825d199"
+    },
+    "/vendor/three-0.170.0/examples/jsm/loaders/GLTFLoader.js": {
+     "size": 110273,
+     "hash": "72125f26c5de"
+    },
+    "/vendor/three-0.170.0/examples/jsm/loaders/RGBELoader.js": {
+     "size": 11377,
+     "hash": "ba926de15cff"
+    },
+    "/vendor/three-0.170.0/examples/jsm/utils/BufferGeometryUtils.js": {
+     "size": 31768,
+     "hash": "1fbbb6214482"
+    }
+   }
+  }
+ }
+}

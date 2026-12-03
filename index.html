@@ -12,9 +12,7 @@
   <meta name="theme-color" content="#101828">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/fonts/fonts.css">
   <style>
     :root {
       --bg: #101828;
@@ -74,7 +72,17 @@
       font-size: 20px;
     }
     .empty b { display: block; font-family: "Lilita One", system-ui, sans-serif; font-weight: 400; font-size: 30px; color: var(--ink); margin-bottom: 8px; }
+    .offline { max-width: 560px; margin: 36px auto 0; padding: 18px 20px; border-radius: 20px; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.14); }
+    .offline[hidden] { display: none; }
+    .offline h3 { margin: 0 0 4px; font-family: "Lilita One", system-ui, sans-serif; font-weight: 400; font-size: 24px; color: var(--accent); }
+    .offline p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+    .off-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-weight: 800; font-size: 18px; }
+    .off-btn { font: 800 16px "Nunito", system-ui, sans-serif; color: #fff; background: #2f6bff; border: 0; border-radius: 14px; padding: 10px 16px; touch-action: manipulation; }
+    .off-btn:active { transform: translateY(2px); }
+    .off-btn:disabled { opacity: .75; }
+    .off-btn.ready { background: #1f9d55; }
   </style>
+  <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
 </head>
 <body>
   <header>
@@ -82,6 +90,13 @@
     <p>Games we dreamed up and built</p>
   </header>
   <main id="games" class="grid" aria-live="polite"></main>
+
+  <section id="offline" class="offline" hidden>
+    <h3>📲 Play without internet</h3>
+    <p>Tap Save once while you're online, then open the games from the home-screen icon.</p>
+    <div class="off-rows"></div>
+  </section>
+  <script src="/offline.js" defer></script>
 
   <script>
     (async () => {
