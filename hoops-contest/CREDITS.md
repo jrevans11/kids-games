@@ -10,5 +10,7 @@
   - *Universal Animation Library* (Standard) → `assets/quaternius/animations/UAL1_Standard.glb`
   - *Universal Animation Library 2* (Standard) → `assets/quaternius/animations/UAL2_Standard.glb`, and its `Mannequin_F.glb` in `assets/quaternius/characters/`
   - glTF/GLB versions only. The root-motion (`_RM`) animation copies and the "Origin at 0" hairstyle copies were left out to keep the site small. PNGs were losslessly recompressed, and two texture links in the Superhero files were pointed at the pack's real eye/hair normal maps.
+- **Poly Haven** ([polyhaven.com](https://polyhaven.com)), CC0 → `assets/polyhaven/`: "Wooden Floor 01" (`court_floor_maple_*`) and "Plank Flooring 02" (`court_floor_planks_*`), 2K, converted to WebP.
+- **Kenney** ([kenney.nl](https://kenney.nl)), CC0 → `assets/kenney/`: Impact Sounds, Interface Sounds, Music Jingles and Voiceover Pack: Fighter (`sounds/`, converted to MP3 so they play in Safari), and Particle Pack (`particles/`, resized to 256 px WebP).
 - **Libraries** — [three.js](https://threejs.org) r170 (MIT) and [Rapier](https://rapier.rs) physics 0.14 (Apache-2.0), loaded from jsDelivr.
 - Arena, court, crowd, jumbotron, banners, ball textures and all sounds are made in code.
