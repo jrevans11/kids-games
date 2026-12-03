@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildArena } from './arena.js';
 import { loadRoster, createCharacter } from './characters.js';
+import { setupGamepad } from './gamepad.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -64,6 +65,7 @@ const ui = {
   loading: $('loading'), loadText: $('loadText'), menu: $('menu'), over: $('over'), select: $('select'), money: $('money'),
   final: $('final'), rank: $('rank'), bestMenu: $('bestMenu'), bestOver: $('bestOver'),
   pName: $('pName'), pLoad: $('pLoad'), spots: $('spots'), moneyGo: $('moneyGo'), moneyPick: $('moneyPick'),
+  pause: $('pause'),
 };
 
 // ---------------------------------------------------------------- renderer / scene
@@ -692,7 +694,7 @@ async function usePlayer(i) {
 // ---------------------------------------------------------------- game state
 const game = {
   mode: 'loading', time: GAME_TIME, score: 0, streak: 0, countT: 0, overT: 0, timeScale: 1, debugCam: null,
-  level: localStorage.getItem('hoops.level') || 'rookie', moneyRack: -1,
+  level: localStorage.getItem('hoops.level') || 'rookie', moneyRack: -1, paused: false,
   shots: [], dots: [],
 };
 if (!LEVELS[game.level]) game.level = 'rookie';
@@ -976,6 +978,7 @@ function scoreShot(s) {
   game.dots[s.rack][s.idx].classList.add('made');
   net.swish(s.hitRim ? 0.6 : 1, s.body.linvel());
   sfx.swish();
+  pad.rumble(!!s.money);
   arena.cheer(s.money ? 1.3 : 0.75 + Math.min(game.streak, 5) * 0.08);
   sfx.cheer(s.money);
   let text = s.hitBoard ? 'BANK!' : s.hitRim ? 'Rattled in!' : 'SWISH!';
@@ -1081,7 +1084,7 @@ function updateMeter() {
 // ---------------------------------------------------------------- input: SHOOT button / space bar
 function press() {
   audio();
-  if (game.mode !== 'play' || input.held) return;
+  if (game.mode !== 'play' || game.paused || input.held) return;
   input.held = true;
   ui.shoot.classList.add('down');
   if (player.state === 'ready') startShot();
@@ -1193,6 +1196,60 @@ function goFullscreen() {
   if (fn && !document.fullscreenElement && !document.webkitFullscreenElement) { try { fn.call(el)?.catch?.(() => {}); } catch (_) { /* not supported */ } }
 }
 
+// ---------------------------------------------------------------- pause (opened with the controller's Options button)
+function pauseGame() {
+  if (game.paused || (game.mode !== 'count' && game.mode !== 'play')) return;
+  game.paused = true;
+  game.timeScale = 0;               // freezes the clock, physics and player (the loop keeps drawing)
+  ui.pause.hidden = false;
+}
+function resumeGame() {
+  if (!game.paused) return;
+  game.paused = false;
+  game.timeScale = 1;
+  ui.pause.hidden = true;
+}
+function quitToMenu() {
+  resumeGame();
+  release();
+  input.held = input.queued = false;
+  for (const s of game.shots) removeShot(s);
+  game.shots = [];
+  held.mesh.visible = held.visible = false;
+  ui.count.hidden = true; ui.hint.hidden = true;
+  ui.tmeter.className = ''; meter.hideAt = 0;
+  toMenu();
+}
+$('resume').addEventListener('click', () => { sfx.click(); resumeGame(); });
+$('quit').addEventListener('click', () => { sfx.click(); quitToMenu(); });
+
+// ---------------------------------------------------------------- controller (extra input, see gamepad.js)
+function padScreen() {
+  if (!ui.loading.hidden) return null;
+  if (game.paused) return 'pause';
+  if (!ui.over.hidden) return 'over';
+  if (!ui.money.hidden) return 'money';
+  if (!ui.select.hidden) return 'select';
+  if (!ui.menu.hidden) return 'menu';
+  return game.mode === 'play' || game.mode === 'count' ? 'play' : null;
+}
+const pad = setupGamepad({
+  screen: padScreen,
+  shootDown: () => { if (input.held) return false; press(); return input.held; },
+  shootUp: () => release(),
+  pause: () => (game.paused ? resumeGame() : pauseGame()),
+  back: (screen) => {
+    if (screen === 'pause') resumeGame();
+    else if (screen === 'select') $('backP').click();
+    else if (screen === 'over') $('toMenu').click();
+    else if (screen === 'money') { sfx.click(); openSelect(); }
+  },
+  tick: () => sfx.click(),
+  touch: () => audio(),
+  soundOn: () => !!actx && actx.state === 'running',
+  onActive: (on) => { ui.hint.textContent = on ? 'Hold ✕ ➜ let go at the top of the jump!' : 'Hold SHOOT ➜ let go at the top of the jump!'; },
+});
+
 function startContest() {
   show(null);
   ui.hud.hidden = false;
@@ -1281,6 +1338,7 @@ let last = performance.now(), acc = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000) * game.timeScale;
   last = now;
+  pad.update(now);          // controller check (one cheap call per second when none is connected)
   if (world) {
     acc += dt;
     while (acc >= STEP) { physicsStep(); acc -= STEP; }
