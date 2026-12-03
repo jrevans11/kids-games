@@ -5,5 +5,12 @@
     "emoji": "🏀",
     "color": "#ff7a1a",
     "blurb": "Pick your player and money rack, then time your jump shot!"
+  },
+  {
+    "title": "Leaf Blower Simulator",
+    "folder": "leaf-blower",
+    "emoji": "🍂",
+    "color": "#d9480f",
+    "blurb": "Blow the leaves into the bags, find hidden treasures, and buy bigger blowers!"
   }
 ]
