@@ -27,6 +27,12 @@ Leaves and billboards use alpha cutouts. Keep `alphaTest` on, and turn off shado
 
 Budget: aim for no more than about 3–5 big trees near the player, and use the billboard LOD for the rest.
 
+## Leaf blowers: `sketchfab/` (upgrade tiers)
+Real-world size (metres), meshopt-compressed (same `MeshoptDecoder` setup as above).
+- `blower_handheld.glb`: handheld gas blower, about 0.8 m long, 12.5k triangles. Starter blower, held in the right hand (attach to the worker's `hand_r` bone or the hand of whatever character is used).
+- `blower_backpack_stihl.glb`: STIHL BR 420 backpack blower with its long tube, about 2 m end to end, 21k triangles. Upgrade #2: engine on the back (attach to `spine_03`), tube pointing forward from the right hand.
+- Not found free yet: walk-behind (push) blower, riding mower / lawn tractor, big leaf vacuum. The game's code-made riding mower can stay until real models are added.
+
 ## Ground and building textures: `polyhaven/`, `ambientcg/`
 Each surface is a set of WebP files: `_color` (set `colorSpace = THREE.SRGBColorSpace`), `_normal` and `_rough`. `walkway_pavers` has `_arm` instead of `_rough`: use it as both `roughnessMap` and `metalnessMap` (green = roughness, blue = metal) and as `aoMap`. Set `wrapS/wrapT = RepeatWrapping` and a `repeat` to tile.
 
