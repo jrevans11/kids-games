@@ -14,6 +14,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 ```
 - `basketball.glb`: a real-size ball (about 0.24 m). Children: `Basketball_LOD0_1` (classic orange), `Basketball_Colorway_LOD0_0` (alternate design), plus lower-detail `Basketball_LOD1_2` and `Basketball_LOD2_3`. The four sit side by side, so pick one and zero its position.
 - `hoops_backboards.glb`: `Backboard_Left_1` + `Hoop_Left_2`, `Backboard_Right_4` + `Hoop_Right_3`, and `Hoop Support_5`, about 14k triangles in total. This came from an outdoor court, so the rim sits about 2.1 m high. Scale it up (about ×1.45) so the rim is at a regulation 3.05 m. Each hoop is made of two meshes (rim and net pieces). Check which one is the net before animating a swish.
+- `streetball_court.glb`: the whole outdoor court for a streetball mode: concrete court with painted lines, chain-link fence all around, both hoops and the support. The repeated fence panels are GPU-instanced (three.js turns them into `InstancedMesh`, so they're cheap to draw), but the scene still has about 250k triangles, mostly chain-link. If the iPad struggles, hide some fence panels or swap the fence for a flat chain-link texture. Same 2.1 m rim height, so scale the whole court by about 1.45.
 - License: Sketchfab Standard. They may only be used inside the game, never offered as files to download.
 
 ## Court floor: `polyhaven/`

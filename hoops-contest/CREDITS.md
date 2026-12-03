@@ -14,6 +14,6 @@
 - **Kenney** ([kenney.nl](https://kenney.nl)), CC0 → `assets/kenney/`: Impact Sounds, Interface Sounds, Music Jingles and Voiceover Pack: Fighter (`sounds/`, converted to MP3 so they play in Safari), and Particle Pack (`particles/`, resized to 256 px WebP).
 - **Sketchfab models, Sketchfab Standard license** (https://sketchfab.com/licenses) → `assets/sketchfab/`. Used inside this game only. Please don't copy or republish these model files on their own. Changes made: unused parts removed, textures resized to WebP, geometry compressed.
   - "Basketball | (FREE) Game-Ready PBR, 3 LODs" (https://sketchfab.com/3d-models/basketball-free-game-ready-pbr-3-lods-468f47039fcc47dbaf2fd7f7b41a3e70) by TheHighPSI → `basketball.glb`
-  - "Basket Ball Court – Game Ready Asset" (https://sketchfab.com/3d-models/basket-ball-court-game-ready-asset-aeaf653232a5440cbd21aa6c1dafeef2) by 4M CgiWorks: hoops, backboards and support only (court floor and fence removed) → `hoops_backboards.glb`
+  - "Basket Ball Court – Game Ready Asset" (https://sketchfab.com/3d-models/basket-ball-court-game-ready-asset-aeaf653232a5440cbd21aa6c1dafeef2) by 4M CgiWorks → `streetball_court.glb` (whole court) and `hoops_backboards.glb` (hoops, backboards and support only)
 - **Libraries** — [three.js](https://threejs.org) r170 (MIT) and [Rapier](https://rapier.rs) physics 0.14 (Apache-2.0), loaded from jsDelivr.
 - Arena, court, crowd, jumbotron, banners, ball textures and all sounds are made in code.
