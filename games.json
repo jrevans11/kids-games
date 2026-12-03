@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "title": "Dunk & 3-Point Contest",
+    "folder": "hoops-contest",
+    "emoji": "🏀",
+    "color": "#ff7a1a",
+    "blurb": "Swipe to shoot from 5 racks before the buzzer!"
+  }
+]

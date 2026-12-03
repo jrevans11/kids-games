@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Dunk &amp; 3-Point Contest</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Our Games">
+  <meta name="theme-color" content="#0a0f1f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden; background: #0a0f1f; color: #fff;
+      font-family: "Nunito", system-ui, sans-serif;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      touch-action: none; overscroll-behavior: none;
+    }
+    #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .big { font-family: "Lilita One", system-ui, sans-serif; font-weight: 400; letter-spacing: 1px; }
+
+    #home {
+      position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left));
+      z-index: 30; padding: 8px 14px; border-radius: 14px; background: rgba(0,0,0,.45);
+      color: #fff; text-decoration: none; font-weight: 900; font-size: 16px; border: 2px solid rgba(255,255,255,.25);
+    }
+
+    /* ---------- HUD ---------- */
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+    #hud[hidden] { display: none; }
+    .pill {
+      position: absolute; top: max(10px, env(safe-area-inset-top));
+      background: rgba(10,15,31,.72); border: 3px solid rgba(255,255,255,.18);
+      border-radius: 18px; padding: 4px 18px; text-align: center; line-height: 1;
+    }
+    .pill small { display: block; font-size: 13px; font-weight: 900; color: #b9c3dd; letter-spacing: 1px; padding-top: 6px; }
+    .pill b { display: block; font-family: "Lilita One", system-ui; font-weight: 400; font-size: 44px; padding: 2px 0 6px; }
+    #timerBox { left: 50%; transform: translateX(-50%); min-width: 120px; }
+    #timerBox.low b { color: #ff4d4d; }
+    #scoreBox { right: max(12px, env(safe-area-inset-right)); min-width: 110px; }
+    #scoreBox b { color: #ffcc33; }
+    #racks {
+      position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      display: flex; gap: 14px; background: rgba(10,15,31,.72); padding: 10px 14px; border-radius: 18px;
+      border: 3px solid rgba(255,255,255,.15);
+    }
+    .rack { display: flex; gap: 5px; padding: 4px; border-radius: 10px; }
+    .rack.now { background: rgba(255,204,51,.25); }
+    .dot { width: 18px; height: 18px; border-radius: 50%; background: #e8701f; border: 2px solid rgba(0,0,0,.4); opacity: .9; }
+    .dot.money { background: conic-gradient(#d62828 0 25%, #fff 0 50%, #1d4ed8 0 75%, #fff 0); }
+    .dot.used { opacity: .3; }
+    .dot.made { opacity: 1; box-shadow: 0 0 0 3px #35e06f; }
+    .dot.miss { opacity: .25; background: #555; }
+
+    #msg {
+      position: fixed; left: 50%; top: 30%; transform: translate(-50%,-50%); z-index: 12; pointer-events: none;
+      font-family: "Lilita One", system-ui; font-size: clamp(40px, 8vw, 84px); color: #ffcc33;
+      text-shadow: 0 4px 0 #a15c00, 0 10px 24px rgba(0,0,0,.6); opacity: 0; white-space: nowrap;
+    }
+    #msg.show { animation: pop 1.1s ease-out forwards; }
+    #msg.miss { color: #fff; text-shadow: 0 4px 0 #444, 0 10px 24px rgba(0,0,0,.6); font-size: clamp(28px, 5vw, 52px); }
+    @keyframes pop {
+      0% { opacity: 0; transform: translate(-50%,-50%) scale(.4); }
+      15% { opacity: 1; transform: translate(-50%,-50%) scale(1.15); }
+      30% { transform: translate(-50%,-50%) scale(1); }
+      80% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%,-70%) scale(1); }
+    }
+    #hint {
+      position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); z-index: 11; pointer-events: none;
+      font-size: 26px; font-weight: 900; background: rgba(0,0,0,.5); padding: 10px 22px; border-radius: 20px;
+      animation: bob 1.2s ease-in-out infinite;
+    }
+    #hint[hidden] { display: none; }
+    @keyframes bob { 50% { transform: translate(-50%, -10px); } }
+
+    /* power meter */
+    #meter {
+      position: fixed; right: max(24px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%);
+      width: 34px; height: 46vh; border-radius: 17px; background: rgba(10,15,31,.75);
+      border: 3px solid rgba(255,255,255,.35); overflow: hidden; z-index: 11; pointer-events: none; display: none;
+    }
+    #meter.on { display: block; }
+    #meter .zone { position: absolute; left: 0; right: 0; background: rgba(53,224,111,.45); border-top: 2px solid #35e06f; border-bottom: 2px solid #35e06f; }
+    #meter .fill { position: absolute; left: 4px; right: 4px; bottom: 4px; border-radius: 12px; background: #ffcc33; }
+    #meter .fill.good { background: #35e06f; }
+    #meter .fill.bad { background: #ff4d4d; }
+    #trail { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; }
+    #trail polyline { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---------- overlays ---------- */
+    .overlay {
+      position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 30%, rgba(29,43,79,.88), rgba(6,9,20,.94));
+      padding: 20px; text-align: center;
+    }
+    .overlay[hidden] { display: none; }
+    .overlay h1 {
+      font-family: "Lilita One", system-ui; font-weight: 400; margin: 0; color: #ffcc33;
+      font-size: clamp(40px, 7vw, 76px); text-shadow: 0 5px 0 #a15c00, 0 12px 26px rgba(0,0,0,.5);
+    }
+    .overlay p { color: #b9c3dd; font-size: 20px; margin: 10px 0 24px; }
+    .row { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      font-family: "Lilita One", system-ui; font-size: 30px; color: #fff; border: 0; border-radius: 22px;
+      padding: 20px 30px; min-width: 280px; background: #ff7a1a; box-shadow: 0 8px 0 #a64300, 0 14px 28px rgba(0,0,0,.4);
+      cursor: pointer; touch-action: manipulation;
+    }
+    .btn:active { transform: translateY(6px); box-shadow: 0 2px 0 #a64300; }
+    .btn small { display: block; font-family: "Nunito"; font-weight: 900; font-size: 15px; opacity: .9; margin-top: 4px; }
+    .btn.blue { background: #2f6bff; box-shadow: 0 8px 0 #1638a3, 0 14px 28px rgba(0,0,0,.4); }
+    .btn.grey { background: #4b5675; box-shadow: 0 8px 0 #2b3247, 0 14px 28px rgba(0,0,0,.4); }
+    .seg { display: flex; gap: 0; margin-top: 26px; border-radius: 16px; overflow: hidden; border: 3px solid rgba(255,255,255,.3); }
+    .seg button {
+      font: 900 20px "Nunito", system-ui; color: #fff; background: transparent; border: 0; padding: 10px 22px; touch-action: manipulation;
+    }
+    .seg button.on { background: #35e06f; color: #06210f; }
+    .best { margin-top: 18px; font-weight: 900; color: #ffcc33; font-size: 18px; }
+    #final { font-family: "Lilita One", system-ui; font-size: clamp(70px, 14vw, 140px); color: #fff; line-height: 1; margin: 6px 0; }
+    #rank { font-size: 28px; font-weight: 900; color: #35e06f; margin-bottom: 20px; }
+    #count {
+      position: fixed; left: 50%; top: 42%; transform: translate(-50%,-50%); z-index: 15; pointer-events: none;
+      font-family: "Lilita One", system-ui; font-size: 140px; color: #fff; text-shadow: 0 8px 0 #1638a3, 0 14px 30px rgba(0,0,0,.6);
+    }
+    #count[hidden] { display: none; }
+    #rotate { display: none; }
+    @media (orientation: portrait) {
+      #rotate {
+        display: flex; position: fixed; inset: 0; z-index: 50; background: #0a0f1f; color: #fff;
+        align-items: center; justify-content: center; flex-direction: column; font-size: 28px; font-weight: 900; text-align: center; padding: 30px;
+      }
+      #rotate span { font-size: 90px; animation: spin 2s ease-in-out infinite; }
+      @keyframes spin { 50% { transform: rotate(90deg); } }
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <a id="home" href="/">🏠 Home</a>
+
+  <div id="hud" hidden>
+    <div id="timerBox" class="pill"><small>TIME</small><b id="timer">60</b></div>
+    <div id="scoreBox" class="pill"><small>SCORE</small><b id="score">0</b></div>
+    <div id="racks"></div>
+  </div>
+  <div id="msg"></div>
+  <div id="hint" hidden>Swipe up to shoot! ☝️</div>
+  <div id="count" hidden></div>
+  <div id="meter"><div class="zone"></div><div class="fill"></div></div>
+  <svg id="trail"><polyline points=""/></svg>
+
+  <div id="loading" class="overlay"><h1>Loading…</h1><p id="loadText">Warming up 🏀</p></div>
+
+  <div id="menu" class="overlay" hidden>
+    <h1>Dunk &amp; 3-Point Contest</h1>
+    <p>Pick your contest!</p>
+    <div class="row">
+      <button class="btn" id="play3">🏀 3-Point Contest<small>5 racks · 60 seconds</small></button>
+      <button class="btn grey" id="playDunk">🔥 Dunk Contest<small>Coming soon!</small></button>
+    </div>
+    <div class="seg" id="level">
+      <button data-level="easy">⭐ Rookie</button>
+      <button data-level="pro">🏆 Pro</button>
+    </div>
+    <div class="best" id="bestMenu"></div>
+  </div>
+
+  <div id="over" class="overlay" hidden>
+    <h1>Time!</h1>
+    <div id="final">0</div>
+    <div id="rank"></div>
+    <div class="row">
+      <button class="btn" id="again">🔁 Play again</button>
+      <button class="btn blue" id="toMenu">🏠 Menu</button>
+    </div>
+    <div class="best" id="bestOver"></div>
+  </div>
+
+  <div id="rotate"><span>📱</span>Turn your iPad sideways!</div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
