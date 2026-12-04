@@ -3,11 +3,11 @@
   "hoops-contest": {
    "title": "Dunk & 3-Point Contest",
    "emoji": "🏀",
-   "bytes": 14489258,
+   "bytes": 14752568,
    "files": {
     "/hoops-contest/": {
-     "size": 17906,
-     "hash": "b60cbd05b585"
+     "size": 22804,
+     "hash": "3f8a7f23b427"
     },
     "/fonts/fonts.css": {
      "size": 922,
@@ -26,8 +26,8 @@
      "hash": "af8c841fe13e"
     },
     "/hoops-contest/arena.js": {
-     "size": 24534,
-     "hash": "dc405189fa9d"
+     "size": 27023,
+     "hash": "944f941b48f2"
     },
     "/hoops-contest/assets/kenney/particles/flame_02.webp": {
      "size": 11832,
@@ -49,6 +49,10 @@
      "size": 10284,
      "hash": "f0c64c9c7f2c"
     },
+    "/hoops-contest/assets/kenney/sounds/announcer/flawless_victory.mp3": {
+     "size": 15508,
+     "hash": "b60db6a5b76e"
+    },
     "/hoops-contest/assets/kenney/sounds/announcer/game_over.mp3": {
      "size": 14672,
      "hash": "092e30b16ca8"
@@ -56,6 +60,26 @@
     "/hoops-contest/assets/kenney/sounds/announcer/ready.mp3": {
      "size": 8821,
      "hash": "c4d9b2b6d73d"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/round_1.mp3": {
+     "size": 11328,
+     "hash": "782e4ed1276b"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/round_2.mp3": {
+     "size": 12164,
+     "hash": "e8aff1284f83"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/round_3.mp3": {
+     "size": 12582,
+     "hash": "98f3f36beec1"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/round_4.mp3": {
+     "size": 14254,
+     "hash": "fff190828fba"
+    },
+    "/hoops-contest/assets/kenney/sounds/announcer/round_5.mp3": {
+     "size": 13627,
+     "hash": "e9e8e6404d5c"
     },
     "/hoops-contest/assets/kenney/sounds/announcer/time.mp3": {
      "size": 9866,
@@ -84,6 +108,26 @@
     "/hoops-contest/assets/kenney/sounds/impact/footstep_wood_004.mp3": {
      "size": 2551,
      "hash": "a3ae889d1f17"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactMetal_heavy_000.mp3": {
+     "size": 1924,
+     "hash": "8872a601bad5"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactMetal_heavy_001.mp3": {
+     "size": 3387,
+     "hash": "34a1b6f73c79"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactMetal_heavy_002.mp3": {
+     "size": 1506,
+     "hash": "6597d38800fc"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactMetal_heavy_003.mp3": {
+     "size": 2133,
+     "hash": "5869a2f5fb85"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactMetal_heavy_004.mp3": {
+     "size": 1715,
+     "hash": "ca183b77bfe5"
     },
     "/hoops-contest/assets/kenney/sounds/impact/impactMetal_light_000.mp3": {
      "size": 3596,
@@ -124,6 +168,26 @@
     "/hoops-contest/assets/kenney/sounds/impact/impactPlank_medium_004.mp3": {
      "size": 6731,
      "hash": "6539ac3fad56"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactPunch_heavy_000.mp3": {
+     "size": 5686,
+     "hash": "e8d9b6701710"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactPunch_heavy_001.mp3": {
+     "size": 4850,
+     "hash": "d4d5fa826163"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactPunch_heavy_002.mp3": {
+     "size": 4223,
+     "hash": "adc908405b5a"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactPunch_heavy_003.mp3": {
+     "size": 4432,
+     "hash": "a221517a6599"
+    },
+    "/hoops-contest/assets/kenney/sounds/impact/impactPunch_heavy_004.mp3": {
+     "size": 4850,
+     "hash": "8f880cbbcb9b"
     },
     "/hoops-contest/assets/kenney/sounds/impact/impactSoft_heavy_000.mp3": {
      "size": 4850,
@@ -209,6 +273,10 @@
      "size": 3276888,
      "hash": "316753b361f0"
     },
+    "/hoops-contest/assets/mocap/dunks.json": {
+     "size": 89664,
+     "hash": "667e05e8046e"
+    },
     "/hoops-contest/assets/polyhaven/court_floor_maple_arm.webp": {
      "size": 176716,
      "hash": "ad7805fbb873"
@@ -234,16 +302,20 @@
      "hash": "c7198793486e"
     },
     "/hoops-contest/characters.js": {
-     "size": 7812,
-     "hash": "b480e3993288"
+     "size": 13279,
+     "hash": "8bc6e5879221"
+    },
+    "/hoops-contest/dunk.js": {
+     "size": 38822,
+     "hash": "271f03cd8578"
     },
     "/hoops-contest/gamepad.js": {
-     "size": 9209,
-     "hash": "81c1414589fe"
+     "size": 9880,
+     "hash": "698842aee762"
     },
     "/hoops-contest/main.js": {
-     "size": 62112,
-     "hash": "73fb25ca6eac"
+     "size": 69242,
+     "hash": "d9f47233c81a"
     },
     "/vendor/rapier3d-compat-0.14.0/rapier.es.js": {
      "size": 2059628,

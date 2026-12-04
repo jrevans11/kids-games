@@ -301,7 +301,7 @@ export function buildArena(scene, renderer, K) {
   scene.add(seats);
 
   // crowd: low-poly people, animated on the GPU (2 meshes per region)
-  const uniforms = { uTime: { value: 0 }, uCheer: { value: 0 } };
+  const uniforms = { uTime: { value: 0 }, uCheer: { value: 0 }, uWild: { value: 0 } };
   const people = seatSpots.filter((s) => s.filled);
   const regions = [[], [], []]; // left side, end, right side
   for (const p of people) regions[p.x < -HX + 1 ? 0 : p.x > HX - 1 ? 2 : 1].push(p);
@@ -333,6 +333,28 @@ export function buildArena(scene, renderer, K) {
     mk(parts.clothes, clothesMat, () => shirts[(Math.random() * shirts.length) | 0]);
     mk(parts.skin, skinMat, () => skins[(Math.random() * skins.length) | 0]);
   }
+
+  // camera flashes in the stands (one Points draw call, only lit while the crowd goes wild)
+  const FLASH_N = Math.min(160, people.length);
+  const flashPos = new Float32Array(FLASH_N * 3), flashCol = new Float32Array(FLASH_N * 3), flashLife = new Float32Array(FLASH_N);
+  for (let i = 0; i < FLASH_N; i++) {
+    const p = people[(Math.random() * people.length) | 0];
+    flashPos.set([p.x + (Math.random() - 0.5) * 0.3, p.y + 1.25, p.z], i * 3);
+  }
+  const flashGeo = new THREE.BufferGeometry();
+  flashGeo.setAttribute('position', new THREE.BufferAttribute(flashPos, 3));
+  flashGeo.setAttribute('color', new THREE.BufferAttribute(flashCol, 3));
+  const flashes = new THREE.Points(flashGeo, new THREE.PointsMaterial({
+    size: 0.9, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    map: canvasTex(64, 64, (g, w, h) => {
+      const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }),
+  }));
+  flashes.frustumCulled = false;
+  flashes.visible = false;
+  scene.add(flashes);
 
   // ---------------------------------------------------------------- roof, lights, banners, jumbotrons
   const shell = new THREE.Mesh(new THREE.BoxGeometry(110, 34, 110), new THREE.MeshLambertMaterial({ color: 0x2a3244, side: THREE.BackSide }));
@@ -413,8 +435,9 @@ export function buildArena(scene, renderer, K) {
       g.fillStyle = '#fff'; g.font = '44px "Lilita One", Impact, sans-serif';
       g.fillText(board.name, w / 2, 440);
     } else {
+      const [l1, l2] = board.labels || ['TIME', 'SCORE'];
       g.fillStyle = '#9fb0d9'; g.font = '44px "Nunito", sans-serif';
-      g.fillText('TIME', w * 0.27, 150); g.fillText('SCORE', w * 0.73, 150);
+      g.fillText(l1, w * 0.27, 150); g.fillText(l2, w * 0.73, 150);
       g.fillStyle = '#ff4040'; g.font = '190px "Lilita One", Impact, sans-serif';
       g.fillText(board.time, w * 0.27, 290);
       g.fillStyle = '#fff';
@@ -427,7 +450,7 @@ export function buildArena(scene, renderer, K) {
   drawBoard();
 
   // ---------------------------------------------------------------- per-frame
-  let cheerTarget = 0;
+  let cheerTarget = 0, wildT = 0;
   return {
     Z_END,
     setBoard(patch) {
@@ -437,11 +460,28 @@ export function buildArena(scene, renderer, K) {
       if (key !== boardKey) { boardKey = key; drawBoard(); }
     },
     cheer(level) { cheerTarget = Math.max(cheerTarget, level); },
+    // the crowd goes wild: everyone up, jumping high, arms waving, camera flashes
+    wild(seconds) { wildT = Math.max(wildT, seconds); cheerTarget = Math.max(cheerTarget, seconds * 0.6); },
+    calm() { wildT = 0; cheerTarget = 0; },
     update(dt, t) {
       uniforms.uTime.value = t;
       cheerTarget = Math.max(0, cheerTarget - dt * 0.55);
+      wildT = Math.max(0, wildT - dt);
       const target = Math.min(1, cheerTarget);
       uniforms.uCheer.value += (target - uniforms.uCheer.value) * Math.min(1, dt * 6);
+      const wTarget = Math.min(1, wildT / 1.2);
+      uniforms.uWild.value += (wTarget - uniforms.uWild.value) * Math.min(1, dt * (wTarget > uniforms.uWild.value ? 8 : 2));
+      const wv = uniforms.uWild.value;
+      flashes.visible = wv > 0.02 || flashLife.some((l) => l > 0);
+      if (flashes.visible) {
+        for (let i = 0; i < FLASH_N; i++) {
+          if (flashLife[i] > 0) flashLife[i] = Math.max(0, flashLife[i] - dt);
+          else if (Math.random() < wv * dt * 2.2) flashLife[i] = 0.12;
+          const b = flashLife[i] / 0.12;
+          flashCol[i * 3] = flashCol[i * 3 + 1] = b; flashCol[i * 3 + 2] = b * 0.95;
+        }
+        flashGeo.attributes.color.needsUpdate = true;
+      }
       ledTex.offset.x = (t * 0.05) % 1;
       if (msgT > 0) { msgT -= dt; if (msgT <= 0) this.setBoard({ msg: '' }); }
     },
@@ -481,20 +521,22 @@ function crowdMaterial(uniforms) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uCheer = uniforms.uCheer;
+    shader.uniforms.uWild = uniforms.uWild;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform float uCheer;
+        uniform float uTime; uniform float uCheer; uniform float uWild;
         attribute float aPhase; attribute float aArm;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float ph = aPhase * 6.2831;
         float fan = fract(aPhase * 7.13);
-        float cheer = clamp(uCheer * (0.45 + 0.75 * fan), 0.0, 1.0);
-        float bounce = cheer * max(0.0, sin(uTime * 9.0 + ph)) * 0.3 + cheer * 0.25;
+        float cheer = clamp(uCheer * (0.45 + 0.75 * fan) + uWild, 0.0, 1.0);
+        float w = uWild * (0.7 + 0.3 * fan);
+        float bounce = cheer * max(0.0, sin(uTime * (9.0 + 4.0 * w) + ph)) * (0.3 + 0.45 * w) + cheer * (0.25 + 0.08 * w);
         if (abs(aArm) > 0.5) {
           vec3 pivot = vec3(0.25 * aArm, 1.36, 0.0);
           float wave = 0.5 + 0.5 * sin(uTime * 12.0 + ph * 3.0);
           float idle = 0.06 + 0.04 * sin(uTime * 1.7 + ph);
-          float a = mix(idle, 2.5 + 0.35 * wave, cheer) * aArm;
+          float a = mix(idle, 2.5 + 0.35 * wave + 0.45 * w * sin(uTime * 15.0 + ph * 2.0), cheer) * aArm;
           vec3 p = transformed - pivot;
           float c = cos(a), s = sin(a);
           p.xy = vec2(c * p.x - s * p.y, s * p.x + c * p.y);

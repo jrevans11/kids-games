@@ -7,6 +7,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 // Placeholder players until Jack's Mixamo characters are in characters/roster.json
 const PLACEHOLDERS = [
+  { name: 'Curry #30', file: 'assets/Xbot.glb', height: 1.88, tint: 0x1d428a, jointTint: 0xffc72c, card: '#1d428a', number: '30', jersey: 'CURRY' },
   { name: 'Michelle', file: 'assets/Michelle.glb', height: 1.82, card: '#c8102e' },
   { name: 'Vanguard', file: 'assets/Soldier.glb', height: 1.95, card: '#2e8b57' },
   { name: 'X-Bot', file: 'assets/Xbot.glb', height: 1.9, tint: 0x2f6bff, card: '#1f4fd1' },
@@ -138,7 +139,7 @@ export async function createCharacter(def) {
       o.frustumCulled = false;
       if (def.tint !== undefined) {
         o.material = o.material.clone();
-        o.material.color.set(/Joints/i.test(o.material.name) ? 0xf2f2f2 : def.tint);
+        o.material.color.set(/Joints/i.test(o.material.name) ? def.jointTint ?? 0xf2f2f2 : def.tint);
       }
     }
   });
@@ -164,6 +165,9 @@ export async function createCharacter(def) {
     if (!idle) { const c = findClip(src.clips, /^idle$/); idle = sameRig ? c : retarget(src, c, dst); }
     if (!run) { const c = findClip(src.clips, /^run$/); run = sameRig ? c : retarget(src, c, dst); }
   }
+  // rest (T-) pose of every bone, used to retarget the dunk mocap onto this rig
+  const restLocal = new Map();
+  model.traverse((o) => { if (o.isBone) restLocal.set(o, o.quaternion.clone()); });
   idle = inPlace(idle, bones);
   run = inPlace(run, bones);
 
@@ -194,5 +198,110 @@ export async function createCharacter(def) {
     const a = bones[S + 'Arm'], f = bones[S + 'ForeArm'], hd = bones[S + 'Hand'];
     armLen[side] = a && f && hd ? [wp(a).distanceTo(wp(f)), wp(f).distanceTo(wp(hd))] : [0.28, 0.26];
   }
-  return { root: wrap, model, mixer, actions, bones, armLen, def };
+  if (def.number) addJersey(wrap, bones, def);
+  return { root: wrap, model, mixer, actions, bones, armLen, def, restLocal };
+}
+
+// Jersey number on the chest and name + number on the back (flat decals that ride on the upper spine bone).
+function addJersey(wrap, bones, def) {
+  const spine = bones.Spine2 || bones.Spine1;
+  if (!spine) return;
+  const tex = (draw) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    draw(c.getContext('2d'));
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const num = (g, y, size) => {
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `${size}px "Lilita One", Impact, sans-serif`;
+    g.lineWidth = 14; g.strokeStyle = '#ffffff'; g.strokeText(def.number, 128, y);
+    g.fillStyle = '#ffc72c'; g.fillText(def.number, 128, y);
+  };
+  const front = tex((g) => num(g, 140, 190));
+  const back = tex((g) => {
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '52px "Lilita One", Impact, sans-serif'; g.fillStyle = '#ffffff';
+    g.fillText(def.jersey || '', 128, 40);
+    num(g, 158, 170);
+  });
+  wrap.updateMatrixWorld(true);
+  const at = spine.getWorldPosition(new THREE.Vector3());
+  const h = def.height || 1.9;
+  for (const [map, dz, ry] of [[front, 0.165, 0], [back, -0.125, Math.PI]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({
+      map, transparent: true, alphaTest: 0.4, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2,
+    }));
+    m.scale.setScalar(0.2 * h / 1.9);
+    m.position.set(at.x, at.y - 0.02 * h, at.z + dz * h / 1.9);
+    m.rotation.y = ry;
+    wrap.add(m);
+    spine.attach(m);          // keeps this exact spot, then moves with the body
+  }
+}
+
+// ---------------------------------------------------------------- mocap (dunks) -> this rig
+// data = assets/mocap/dunks.json: world rotations of the Quaternius-rig mocap, facing +z,
+// already renamed to Mixamo bone names. Retarget = same world-space change from the T-pose.
+const CHILD = {
+  Hips: 'Spine', Spine: 'Spine1', Spine1: 'Spine2', Spine2: 'Neck', Neck: 'Head',
+  LeftShoulder: 'LeftArm', LeftArm: 'LeftForeArm', LeftForeArm: 'LeftHand', RightShoulder: 'RightArm', RightArm: 'RightForeArm', RightForeArm: 'RightHand',
+  LeftUpLeg: 'LeftLeg', LeftLeg: 'LeftFoot', LeftFoot: 'LeftToeBase', RightUpLeg: 'RightLeg', RightLeg: 'RightFoot', RightFoot: 'RightToeBase',
+};
+export function mocapClip(ch, data, name) {
+  const cd = data.clips[name];
+  const { model, bones, restLocal } = ch;
+  const Q = THREE.Quaternion;
+  const order = [];
+  model.traverse((o) => { if (o.isBone) order.push(o); });
+  // the rig in its T-pose, measured in the player's own frame (wrap)
+  const saved = order.map((b) => b.quaternion.clone());
+  order.forEach((b) => b.quaternion.copy(restLocal.get(b) || b.quaternion));
+  ch.root.updateMatrixWorld(true);
+  const wrapInv = ch.root.getWorldQuaternion(new Q()).invert();
+  const wq = (o) => wrapInv.clone().multiply(o.getWorldQuaternion(new Q()));
+  const wp = (o) => o.getWorldPosition(new THREE.Vector3()).applyQuaternion(wrapInv);
+  const dstRest = new Map(order.map((b) => [b, wq(b)]));
+  const parentRest = new Map(order.map((b) => [b, b.parent.isBone ? null : wq(b.parent)]));
+  const src = {};                     // per mapped bone: srcRest^-1 * offset * dstRest
+  for (const b of order) {
+    const k = boneKey(b.name);
+    if (!cd.q[k] || !data.restQ[k]) continue;
+    const off = new Q();
+    const sd = data.restDir[k], c = bones[CHILD[k]];
+    if (sd && c) {
+      const dd = wp(c).sub(wp(b)).normalize();
+      off.setFromUnitVectors(dd, new THREE.Vector3(...sd));
+    }
+    src[b.uuid] = new Q(...data.restQ[k]).invert().multiply(off).multiply(dstRest.get(b));
+  }
+  let hipsY = 1;
+  if (bones.Hips) hipsY = ch.root.worldToLocal(bones.Hips.getWorldPosition(new THREE.Vector3())).y;
+  order.forEach((b, i) => b.quaternion.copy(saved[i]));
+  ch.root.updateMatrixWorld(true);
+
+  const n = cd.n, times = new Float32Array(n), vals = new Map();
+  const world = new Map(), qs = new Q(), tmp = new Q();
+  const tracked = order.filter((b) => src[b.uuid]);
+  tracked.forEach((b) => vals.set(b, new Float32Array(n * 4)));
+  for (let i = 0; i < n; i++) {
+    times[i] = i / cd.fps;
+    world.clear();
+    for (const b of tracked) {
+      const a = cd.q[boneKey(b.name)];
+      qs.set(a[i * 4], a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3]);
+      const qw = qs.clone().multiply(src[b.uuid]);
+      const pw = world.get(b.parent) || parentRest.get(b) || dstRest.get(b.parent);
+      tmp.copy(pw).invert().multiply(qw).toArray(vals.get(b), i * 4);
+      world.set(b, qw);
+    }
+  }
+  const tracks = tracked.map((b) => new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, times, vals.get(b)));
+  // hips height change (m, scaled to this player) for crouch / landing
+  const k = hipsY / data.standPelvisY;
+  const hips = new Float32Array(n);
+  for (let i = 0; i < n; i++) hips[i] = (cd.pelvis[i * 3 + 1] - data.standPelvisY) * k;
+  return { clip: new THREE.AnimationClip(name, (n - 1) / cd.fps, tracks), keys: cd.keys, hips, fps: cd.fps, n };
 }

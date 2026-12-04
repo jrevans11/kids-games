@@ -198,6 +198,59 @@
     #padToast.show { animation: toast 3.2s ease-out forwards; }
     @keyframes toast { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
+    /* ---------- dunk contest ---------- */
+    .chip { display: flex; flex-direction: column; align-items: center; min-width: 74px; padding: 4px 10px; border-radius: 12px; background: rgba(255,255,255,.08); line-height: 1; }
+    .chip small { font-size: 12px; font-weight: 900; color: #b9c3dd; padding-top: 3px; }
+    .chip b { font-family: "Lilita One", system-ui; font-weight: 400; font-size: 30px; padding: 4px 0 2px; }
+    .chip.now { outline: 3px solid #ffcc33; }
+    .chip.made b { color: #35e06f; }
+    .chip.miss b { color: #ff6b6b; }
+    #dunkList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: min(96vw, 980px); }
+    .btn.dk { min-width: 0; font-size: 26px; padding: 12px 14px 14px; }
+    .btn.dk .em { display: block; font-size: 40px; line-height: 1.1; }
+    .btn.dk small { font-size: 14px; }
+    .btn.dk.hard { background: #c8102e; box-shadow: 0 8px 0 #7a0a1c, 0 14px 28px rgba(0,0,0,.4); }
+    #judges {
+      position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
+      display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 22px 16px; border-radius: 24px;
+      background: rgba(10,15,31,.86); border: 3px solid rgba(255,255,255,.2); text-align: center; width: min(96vw, 760px);
+    }
+    #judges[hidden] { display: none; }
+    #jTitle { font-family: "Lilita One", system-ui; font-size: 34px; color: #ffcc33; }
+    #jCards { display: flex; gap: 12px; justify-content: center; }
+    .jcard {
+      width: 92px; height: 112px; border-radius: 12px; background: #fff; color: #0b1f6b; border: 5px solid #1f4fd1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+      opacity: 0; transform: rotateY(90deg) scale(.6); animation: flip .35s ease-out forwards;
+    }
+    .jcard small { font-weight: 900; font-size: 12px; color: #4b5675; }
+    .jcard b { font-family: "Lilita One", system-ui; font-weight: 400; font-size: 62px; }
+    .jcard.ten { border-color: #ffc629; background: #fff7d6; box-shadow: 0 0 18px #ffc629; }
+    .jcard.x { border-color: #888; color: #c8102e; }
+    @keyframes flip { to { opacity: 1; transform: rotateY(0) scale(1); } }
+    #jInfo { font-weight: 900; color: #d3dbef; font-size: 16px; }
+    #jTotal { font-family: "Lilita One", system-ui; font-size: 40px; color: #fff; min-height: 44px; opacity: 0; }
+    #jTotal.show { animation: pop2 .5s ease-out forwards; }
+    #jTotal.fifty { color: #ffcc33; text-shadow: 0 0 20px #ff7a1a; }
+    @keyframes pop2 { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.2); } 100% { opacity: 1; transform: scale(1); } }
+    #replayUI { position: fixed; inset: 0; z-index: 14; pointer-events: none; }
+    #replayUI[hidden] { display: none; }
+    #replayUI .bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; }
+    #replayUI .bar.top { top: 0; } #replayUI .bar.bot { bottom: 0; }
+    #replayTag { position: absolute; top: calc(11vh + 14px); left: 50%; transform: translateX(-50%); font-family: "Lilita One", system-ui; font-size: 30px;
+      color: #fff; letter-spacing: 2px; text-shadow: 0 3px 8px #000; }
+    #replayTag i { color: #ff3b3b; font-style: normal; animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    #skipReplay { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: calc(11vh + 16px); pointer-events: auto; }
+    #joy { position: fixed; left: 0; bottom: 0; width: 46vw; height: 62vh; z-index: 11; touch-action: none; }
+    #joy[hidden] { display: none; }
+    #joyBase { position: absolute; left: 120px; top: calc(100% - 130px); width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%;
+      background: rgba(255,255,255,.12); border: 4px solid rgba(255,255,255,.45); opacity: .7; pointer-events: none; }
+    #joyBase.on { opacity: 1; }
+    #joyKnob { position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff, #b9c3dd); box-shadow: 0 4px 10px rgba(0,0,0,.4); }
+    body.pad-on #joy { opacity: 0; }
+
     #rotate { display: none; }
     @media (orientation: portrait) {
       #rotate {
@@ -224,13 +277,14 @@
   <a id="home" href="/">🏠 Home</a>
 
   <div id="hud" hidden>
-    <div id="timerBox" class="pill"><small>TIME</small><b id="timer">60</b></div>
+    <div id="timerBox" class="pill"><small id="timerLbl">TIME</small><b id="timer">60</b></div>
     <div id="scoreBox" class="pill"><small>SCORE</small><b id="score">0</b></div>
     <div id="racks"></div>
   </div>
   <button id="shootBtn">SHOOT</button>
   <div id="tmeter"><div class="clip"><div class="zone"></div><div class="fill"></div></div><div id="tLabel"></div></div>
   <div id="msg"></div>
+  <div id="joy" hidden><div id="joyBase"><div id="joyKnob"></div></div></div>
   <div id="hint" hidden>Hold SHOOT ➜ let go at the top of the jump!</div>
   <div id="count" hidden></div>
 
@@ -241,7 +295,7 @@
     <p>Pick your contest!</p>
     <div class="row">
       <button class="btn" id="play3">🏀 3-Point Contest<small>5 racks · money rack · 60 sec</small></button>
-      <button class="btn grey" id="playDunk">🔥 Dunk Contest<small>Coming soon!</small></button>
+      <button class="btn blue" id="playDunk">🔥 Dunk Contest<small>3 dunks · 5 judges · replays</small></button>
     </div>
     <div class="seg" id="level">
       <button data-level="rookie">⭐ Rookie</button>
@@ -286,6 +340,26 @@
       <div id="moneyPick">Tap a spot!</div>
       <button class="btn" id="moneyGo" disabled>🏀 Let's go!</button>
     </div>
+  </div>
+
+  <div id="dunkPick" class="overlay" hidden>
+    <h1>Pick your dunk!</h1>
+    <p id="pickSub">Dunk 1 of 3</p>
+    <div id="dunkList"></div>
+  </div>
+
+  <div id="judges" hidden>
+    <div id="jTitle"></div>
+    <div id="jCards"></div>
+    <div id="jInfo"></div>
+    <div id="jTotal"></div>
+    <button class="btn small" id="judgesGo">Next ▶</button>
+  </div>
+
+  <div id="replayUI" hidden>
+    <div class="bar top"></div><div class="bar bot"></div>
+    <div id="replayTag"><i>●</i> REPLAY</div>
+    <button class="btn small grey" id="skipReplay">Skip ⏭</button>
   </div>
 
   <div id="over" class="overlay" hidden>

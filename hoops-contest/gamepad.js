@@ -20,6 +20,9 @@ const ROWS = {
   money: () => [all('#spots .spot'), [$('moneyGo')]],
   over: () => [[$('again'), $('changeP'), $('toMenu')]],
   pause: () => [[$('resume'), $('quit')]],
+  dunkpick: () => { const d = all('#dunkList .dk'); return [d.slice(0, 3), d.slice(3)]; },
+  judges: () => [[$('judgesGo')]],
+  replay: () => [[$('skipReplay')]],
 };
 const START = { money: [0, 2] };                        // start on "Top of the key"
 const KEYS = {
@@ -28,11 +31,14 @@ const KEYS = {
   money: '◀ ▶: choose rack   ✕: select   ○: back',
   over: 'D-pad / stick: move   ✕: choose   ○: menu',
   pause: 'D-pad / stick: move   ✕: choose   ○ or OPTIONS: resume',
+  dunkpick: 'D-pad / stick: pick a dunk   ✕: go!',
+  judges: '✕: next dunk',
+  replay: '✕ or ○: skip replay',
 };
 
 // hooks (all supplied by main.js):
 //   screen() -> 'menu' | 'select' | 'money' | 'over' | 'pause' | 'play' | null
-//   shootDown() -> true if the shot meter started   shootUp()   pause()   back(screen)
+//   shootDown() -> true if the shot meter started   shootUp()   pause()   back(screen)   stick(x, y) left stick in play
 //   tick() menu move sound   touch() unlock audio on a tap   soundOn() -> bool   onActive(bool)
 export function setupGamepad(h) {
   const body = document.body, keys = $('padKeys'), toast = $('padToast');
@@ -108,6 +114,7 @@ export function setupGamepad(h) {
   // ---- controller found / lost
   function lost() {
     padIdx = -1; padRef = null; prev.length = 0; dirKey = 0;
+    h.stick?.(0, 0);
     if (holding) { holding = false; h.shootUp?.(); }     // never leave a shot hanging
     setActive(false);                                    // touch buttons come back
     say('🎮 Controller off — touch controls are back');
@@ -159,10 +166,17 @@ export function setupGamepad(h) {
     if (holding && !xNow) { holding = false; h.shootUp?.(); }
 
     if (screen === 'play') {
+      let sx = p.axes[0] || 0, sy = p.axes[1] || 0;
+      if (Math.hypot(sx, sy) < DEAD) sx = sy = 0;
+      if (pressed(p, B.LEFT)) sx = -1; else if (pressed(p, B.RIGHT)) sx = 1;
+      if (pressed(p, B.UP)) sy = -1; else if (pressed(p, B.DOWN)) sy = 1;
+      if (sx || sy) setActive(true);
+      h.stick?.(sx, sy);
       if (xDown) { setActive(true); holding = !!h.shootDown?.(); }
       if (opDown) { setActive(true); h.pause?.(); }
       return;
     }
+    h.stick?.(0, 0);
     if (screen === 'pause' && opDown) { setActive(true); h.pause?.(); return; }
     if (!screen) return;
 

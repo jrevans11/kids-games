@@ -30,6 +30,14 @@ const PLAYS = {
     await page.click('#moneyGo');
     await page.waitForFunction(() => window.__hoops.game.mode === 'play', null, { timeout: 120000 });
     await page.waitForTimeout(3000);
+    // Dunk Contest too (loads the dunk mocap file)
+    await page.evaluate(() => window.__hoops.quitToMenu());
+    await page.click('#playDunk');
+    await ready();
+    await page.click('#pickP');
+    await page.waitForFunction(() => window.__hoops.dunk.phase() === 'pick', null, { timeout: 120000 });
+    await page.click('#dunkList .dk');
+    await page.waitForTimeout(2000);
   },
   'leaf-blower': async (page) => {
     await page.waitForFunction(() => window.__leaf, null, { timeout: 180000 });

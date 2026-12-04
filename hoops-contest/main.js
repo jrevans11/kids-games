@@ -1,10 +1,11 @@
-// Dunk & 3-Point Contest — 3-point mode
+// Dunk & 3-Point Contest — 3-point mode (the Dunk Contest lives in dunk.js)
 // Three.js graphics, Rapier ball physics, Mixamo characters, 2K-style timing shot.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildArena } from './arena.js';
 import { loadRoster, createCharacter } from './characters.js';
 import { setupGamepad } from './gamepad.js';
+import { createDunkMode } from './dunk.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -263,10 +264,19 @@ function buildHoop() {
   const armPad = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.0, 0.3), pad);
   armPad.position.set(0, 1.9, baseZ + 0.1);
   for (const m of [bracket, base, pole, arm, armPad]) { m.castShadow = true; m.receiveShadow = true; }
-  scene.add(rim, bracket, glass, marks, frame, shotClock, base, pole, arm, armPad);
+  scene.add(bracket, glass, marks, frame, shotClock, base, pole, arm, armPad);
+  // rim + net hang on a pivot at the back of the rim, so a slam can bend the rim down
+  const zb = -RIM_R - 0.02, pivot = new THREE.Group();
+  pivot.position.set(0, RIM_Y, zb);
+  rim.position.set(0, 0, -zb);
+  pivot.add(rim);
   net = makeNet();
-  scene.add(net.mesh);
+  net.mesh.position.set(0, -RIM_Y, -zb);
+  pivot.add(net.mesh);
+  scene.add(pivot);
+  hoopFx.pivot = pivot;
 }
+const hoopFx = { pivot: null };
 function makeNet() {
   const N = 14, ROWS = 6, DEPTH = 0.44, BOT_R = 0.14;
   let swishWave = 0;
@@ -507,6 +517,9 @@ const SAMPLE_FILES = {
   hit: ['jingles/jingles_HIT00.mp3'], hitBig: ['jingles/jingles_HIT05.mp3'], win: ['jingles/jingles_SAX00.mp3'], best: ['jingles/jingles_SAX04.mp3'],
   '1': ['announcer/1.mp3'], '2': ['announcer/2.mp3'], '3': ['announcer/3.mp3'], begin: ['announcer/begin.mp3'], ready: ['announcer/ready.mp3'],
   time: ['announcer/time.mp3'], you_win: ['announcer/you_win.mp3'], game_over: ['announcer/game_over.mp3'],
+  rimBig: five('impactMetal_heavy'), thud: five('impactPunch_heavy'), flawless_victory: ['announcer/flawless_victory.mp3'],
+  round_1: ['announcer/round_1.mp3'], round_2: ['announcer/round_2.mp3'], round_3: ['announcer/round_3.mp3'],
+  round_4: ['announcer/round_4.mp3'], round_5: ['announcer/round_5.mp3'],
 };
 const samples = {};
 function loadSamples() {
@@ -574,7 +587,63 @@ const sfx = {
   aww: () => noise(0.9, 0.12, 'lowpass', 600, 250, 0.1),
   beep: (hi) => tone(hi ? 880 : 520, hi ? 0.45 : 0.18, 0.3, 'square'),
   buzzer: () => { tone(190, 1.0, 0.25, 'sawtooth'); tone(193, 1.0, 0.2, 'square'); },
+  // dunk: rim clang + backboard + body thump (rate < 1 = deep slow-motion version for the replay)
+  slam: (rate = 1) => {
+    if (!sample('rimBig', 1, rate * rand(0.95, 1.05))) synth.rim(1);
+    sample('board', 0.7, rate * 0.9) || synth.board(1);
+    sample('thud', 0.6, rate * 0.85);
+  },
+  land: () => { sample('bounce', 0.5, 0.7); sample('squeak', 0.4, 1.1); },
+  crowdRoar: (dur, vol) => crowdRoar(dur, vol),
 };
+
+// A big arena crowd, synthesized: a roar, "aaah" voices, applause and a few whistles.
+let clapBuf = null;
+function makeClapBuf() {
+  const sr = actx.sampleRate, n = sr * 2, b = actx.createBuffer(1, n, sr), d = b.getChannelData(0);
+  for (let k = 0; k < 300; k++) {
+    const at = Math.floor(Math.random() * n), len = Math.floor(sr * (0.005 + Math.random() * 0.01)), amp = 0.3 + Math.random() * 0.7;
+    for (let i = 0; i < len; i++) d[(at + i) % n] += (Math.random() * 2 - 1) * amp * Math.exp(-i / (len * 0.3));
+  }
+  return b;
+}
+function crowdRoar(dur = 4, vol = 0.6) {
+  if (!actx) return;
+  const t = actx.currentTime, end = t + dur + 0.1, out = actx.createGain();
+  out.connect(master);
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(vol, t + 0.15);
+  out.gain.setValueAtTime(vol, t + dur * 0.4);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const loop = (buf, rate) => { const s = actx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.start(t, Math.random()); s.stop(end); return s; };
+  const filt = (type, f, q) => { const b = actx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  const gain = (v) => { const g = actx.createGain(); g.gain.value = v; return g; };
+  loop(noiseBuf, 1).connect(filt('bandpass', 480, 0.5)).connect(gain(1.2)).connect(out);
+  loop(noiseBuf, 0.97).connect(filt('bandpass', 1500, 0.7)).connect(gain(0.45)).connect(out);
+  const voices = gain(0.045);
+  voices.connect(filt('bandpass', 750, 1.6)).connect(out);
+  voices.connect(filt('bandpass', 1150, 3)).connect(out);
+  for (let i = 0; i < 14; i++) {
+    const o = actx.createOscillator(), f0 = 170 + Math.random() * 190;
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.linearRampToValueAtTime(f0 * (1.05 + Math.random() * 0.15), t + 0.5);
+    o.frequency.linearRampToValueAtTime(f0 * (0.9 + Math.random() * 0.1), t + dur);
+    o.connect(voices); o.start(t); o.stop(end);
+  }
+  if (!clapBuf) clapBuf = makeClapBuf();
+  loop(clapBuf, 1).connect(filt('highpass', 900, 0.7)).connect(gain(0.9)).connect(out);
+  for (let i = 0; i < 3; i++) {
+    const o = actx.createOscillator(), g = actx.createGain(), ts = t + 0.2 + Math.random() * dur * 0.5;
+    o.frequency.setValueAtTime(1900 + Math.random() * 500, ts);
+    o.frequency.linearRampToValueAtTime(2700 + Math.random() * 600, ts + 0.25);
+    o.frequency.linearRampToValueAtTime(2300, ts + 0.6);
+    g.gain.setValueAtTime(0.0001, ts);
+    g.gain.exponentialRampToValueAtTime(0.05, ts + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, ts + 0.65);
+    o.connect(g).connect(out); o.start(ts); o.stop(ts + 0.7);
+  }
+}
 
 // ---------------------------------------------------------------- hot-streak flames (one Points draw call)
 const FX_N = 220;
@@ -964,9 +1033,34 @@ function nextBall() {
 }
 
 function removeShot(s) {
+  s.gone = true;
   ballByCollider.delete(s.col.handle);
   world.removeRigidBody(s.body);
   scene.remove(s.mesh);
+}
+
+// a loose ball for the dunk contest (it never counts for the 3-point score)
+function spawnBall(from, vel, spin) {
+  const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
+    .setTranslation(from.x, from.y, from.z).setLinvel(vel.x, vel.y, vel.z)
+    .setAngvel({ x: spin.x, y: spin.y, z: spin.z }).setCcdEnabled(true).setAngularDamping(0.3));
+  const col = world.createCollider(RAPIER.ColliderDesc.ball(BALL_R).setDensity(86).setRestitution(0.8).setFriction(0.7)
+    .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), body);
+  const mesh = ballMesh(false);
+  mesh.position.copy(from);
+  scene.add(mesh);
+  const shot = { body, col, mesh, money: false, age: 0, made: false, resolved: false, hitRim: false, hitBoard: false, prevY: from.y, lastSound: 0, counts: false, dunk: true };
+  ballByCollider.set(col.handle, shot);
+  game.shots.push(shot);
+  return shot;
+}
+function clearShots() {
+  for (const s of game.shots) removeShot(s);
+  game.shots = [];
+}
+function setRacksVisible(v) {
+  for (const r of racks) r.group.visible = v;
+  if (rackInst) rackInst.normal.visible = rackInst.money.visible = v;
 }
 
 function scoreShot(s) {
@@ -1050,6 +1144,7 @@ const SHOWCASE = { at: new THREE.Vector3(0, 0, 4.2) };
 function updateCamera(dt) {
   if (game.debugCam) { camera.position.copy(game.debugCam.pos); camera.lookAt(game.debugCam.look); return; }
   const m = game.mode;
+  if (m === 'dunk' && dunk.camera(dt)) return;
   if (m === 'menu' || m === 'loading') {
     const t = performance.now() / 1000 * 0.1;
     camera.position.set(Math.sin(t) * 11, 7.5, 9 + Math.cos(t) * 6);
@@ -1071,6 +1166,7 @@ function updateCamera(dt) {
 const meter = { fill: 0, hideAt: 0 };
 const _proj = new THREE.Vector3();
 function updateMeter() {
+  if (game.mode === 'dunk') return dunk.updateMeter();
   const on = player.state === 'shoot' || performance.now() < meter.hideAt;
   if (!on) { if (ui.tmeter.className) ui.tmeter.className = ''; return; }
   if (player.state === 'shoot' && !player.released) meter.fill = Math.min(1, player.t / T_FULL);
@@ -1084,7 +1180,12 @@ function updateMeter() {
 // ---------------------------------------------------------------- input: SHOOT button / space bar
 function press() {
   audio();
-  if (game.mode !== 'play' || game.paused || input.held) return;
+  if (game.paused || input.held) return;
+  if (game.mode === 'dunk') {
+    if (dunk.press()) { input.held = true; ui.shoot.classList.add('down'); }
+    return;
+  }
+  if (game.mode !== 'play') return;
   input.held = true;
   ui.shoot.classList.add('down');
   if (player.state === 'ready') startShot();
@@ -1094,6 +1195,7 @@ function release() {
   if (!input.held) return;
   input.held = false; input.queued = false;
   ui.shoot.classList.remove('down');
+  if (game.mode === 'dunk') { dunk.release(); return; }
   if (player.state === 'shoot' && !player.released) releaseBall();
 }
 ui.shoot.addEventListener('pointerdown', (e) => { e.preventDefault(); try { ui.shoot.setPointerCapture(e.pointerId); } catch (_) {} press(); });
@@ -1111,16 +1213,29 @@ const bestKey = () => 'hoops.best40.' + game.level;
 function show(id) {
   for (const k of ['menu', 'select', 'money', 'over']) ui[k].hidden = k !== id;
 }
+// the end screen, shared by both contests
+function showOver(o) {
+  ui.over.querySelector('h1').textContent = o.title;
+  ui.final.textContent = o.final;
+  ui.rank.textContent = o.rank;
+  ui.bestOver.textContent = o.best;
+  $('again').textContent = o.again;
+  show('over');
+  arena.cheer(1.4); sfx.cheer(true);
+  sfx.say(o.win ? 'you_win' : 'game_over');
+  sfx.jingle(true, o.isBest);
+}
 function refreshMenu() {
   document.querySelectorAll('#level button').forEach((b) => b.classList.toggle('on', b.dataset.level === game.level));
   const best = +localStorage.getItem(bestKey()) || 0;
-  ui.bestMenu.textContent = best ? `🏅 Best score (${LEVELS[game.level].name}): ${best} / ${MAX_SCORE}` : '';
+  const dbest = +localStorage.getItem('hoops.dunkbest.' + game.level) || 0;
+  ui.bestMenu.textContent = [best ? `🏅 3-point best (${LEVELS[game.level].name}): ${best} / ${MAX_SCORE}` : '', dbest ? `🔥 Dunk best: ${dbest} / 150` : ''].filter(Boolean).join('   ·   ');
 }
 document.querySelectorAll('#level button').forEach((b) => b.addEventListener('click', () => {
   sfx.click(); game.level = b.dataset.level; localStorage.setItem('hoops.level', game.level); refreshMenu();
 }));
-$('play3').addEventListener('click', () => { audio(); goFullscreen(); openSelect(); });
-$('playDunk').addEventListener('click', () => { $('playDunk').querySelector('small').textContent = 'Being built next! 🔨'; });
+$('play3').addEventListener('click', () => { audio(); goFullscreen(); game.contest = '3pt'; openSelect(); });
+$('playDunk').addEventListener('click', () => { audio(); goFullscreen(); game.contest = 'dunk'; openSelect(); });
 
 // character select
 let selectBusy = 0;
@@ -1156,7 +1271,7 @@ $('pickP').addEventListener('click', () => {
   if (!ui.pLoad.hidden) return;
   sfx.click();
   localStorage.setItem('hoops.player', rosterIdx);
-  openMoney();
+  if (game.contest === 'dunk') { show(null); dunk.start(); } else openMoney();
 });
 $('backP').addEventListener('click', () => { sfx.click(); toMenu(); });
 
@@ -1183,10 +1298,14 @@ ui.spots.querySelectorAll('.spot').forEach((el) => el.addEventListener('click', 
 }));
 ui.moneyGo.addEventListener('click', () => { if (game.moneyRack >= 0) { audio(); startContest(); } });
 
-$('again').addEventListener('click', () => { sfx.click(); openMoney(); });
-$('changeP').addEventListener('click', () => { sfx.click(); openSelect(); });
+$('again').addEventListener('click', () => {
+  sfx.click();
+  if (game.contest === 'dunk') { show(null); dunk.start(true); } else openMoney();
+});
+$('changeP').addEventListener('click', () => { sfx.click(); dunk.stop(); openSelect(); });
 $('toMenu').addEventListener('click', () => { sfx.click(); toMenu(); });
 function toMenu() {
+  if (dunk.active()) dunk.stop();
   show('menu'); ui.hud.hidden = true; game.mode = 'menu';
   player.state = 'idle';
   refreshMenu();
@@ -1198,7 +1317,8 @@ function goFullscreen() {
 
 // ---------------------------------------------------------------- pause (opened with the controller's Options button)
 function pauseGame() {
-  if (game.paused || (game.mode !== 'count' && game.mode !== 'play')) return;
+  if (game.paused || (game.mode !== 'count' && game.mode !== 'play' && game.mode !== 'dunk')) return;
+  if (game.mode === 'dunk' && !ui.over.hidden) return;
   game.paused = true;
   game.timeScale = 0;               // freezes the clock, physics and player (the loop keeps drawing)
   ui.pause.hidden = false;
@@ -1231,6 +1351,10 @@ function padScreen() {
   if (!ui.money.hidden) return 'money';
   if (!ui.select.hidden) return 'select';
   if (!ui.menu.hidden) return 'menu';
+  if (game.mode === 'dunk') {
+    const ph = dunk.phase();
+    return ph === 'pick' ? 'dunkpick' : ph === 'replay' ? 'replay' : ph === 'judges' ? 'judges' : ph === 'over' ? null : 'play';
+  }
   return game.mode === 'play' || game.mode === 'count' ? 'play' : null;
 }
 const pad = setupGamepad({
@@ -1243,11 +1367,30 @@ const pad = setupGamepad({
     else if (screen === 'select') $('backP').click();
     else if (screen === 'over') $('toMenu').click();
     else if (screen === 'money') { sfx.click(); openSelect(); }
+    else if (screen === 'replay') dunk.skipReplay();
+    else if (screen === 'judges') dunk.nextAttempt();
   },
+  stick: (x, y) => dunk.setStick(x, y),
   tick: () => sfx.click(),
   touch: () => audio(),
   soundOn: () => !!actx && actx.state === 'running',
-  onActive: (on) => { ui.hint.textContent = on ? 'Hold ✕ ➜ let go at the top of the jump!' : 'Hold SHOOT ➜ let go at the top of the jump!'; },
+  onActive: (on) => {
+    padOn = on;
+    if (game.mode === 'dunk') ui.hint.textContent = on ? 'Stick: run to the green spot ➜ hold ✕, let go at the top!' : 'Run to the green spot ➜ hold DUNK, let go at the top!';
+    else ui.hint.textContent = on ? 'Hold ✕ ➜ let go at the top of the jump!' : 'Hold SHOOT ➜ let go at the top of the jump!';
+  },
+});
+let padOn = false;
+
+// ---------------------------------------------------------------- dunk contest (dunk.js)
+const dunk = createDunkMode({
+  scene, camera, player, held, ui, sfx, arena, game, hoopFx, pad, armIK,
+  consts: { RIM_Y, RIM_R, BALL_R, G },
+  ballMesh, setMoney, audio, spawnBall, clearShots, setRacksVisible, showMsg, fxBurst, showOver,
+  getNet: () => net,
+  playerName: () => roster[rosterIdx]?.name || 'Player',
+  levelName: () => LEVELS[game.level].name,
+  padActive: () => padOn,
 });
 
 function startContest() {
@@ -1258,7 +1401,7 @@ function startContest() {
   ui.count.hidden = false; ui.count.textContent = '3';
   if (!sfx.say('3')) sfx.beep(false);
   highlightRack();
-  arena.setBoard({ title: '3-POINT CONTEST', name: roster[rosterIdx].name.toUpperCase(), msg: '' });
+  arena.setBoard({ title: '3-POINT CONTEST', name: roster[rosterIdx].name.toUpperCase(), msg: '', labels: ['TIME', 'SCORE'] });
 }
 
 function updateGame(dt) {
@@ -1322,14 +1465,13 @@ function finishContest() {
   const best = +localStorage.getItem(bestKey()) || 0;
   const isBest = game.score > best;
   if (isBest) localStorage.setItem(bestKey(), game.score);
-  ui.over.querySelector('h1').textContent = game.time <= 0 ? 'Time!' : 'All racks done!';
-  ui.final.textContent = `${game.score} / ${MAX_SCORE}`;
-  ui.rank.textContent = game.score >= 29 ? '👑 LEGEND!' : game.score >= 21 ? '⭐ ALL-STAR!' : game.score >= 12 ? '💪 STARTER!' : '🏀 ROOKIE — keep shooting!';
-  ui.bestOver.textContent = isBest ? '🎉 New best score!' : `🏅 Best (${LEVELS[game.level].name}): ${best} / ${MAX_SCORE}`;
-  show('over');
-  arena.cheer(1.4); sfx.cheer(true);
-  sfx.say(isBest || game.score >= 21 ? 'you_win' : 'game_over');
-  sfx.jingle(true, isBest);
+  showOver({
+    title: game.time <= 0 ? 'Time!' : 'All racks done!',
+    final: `${game.score} / ${MAX_SCORE}`,
+    rank: game.score >= 29 ? '👑 LEGEND!' : game.score >= 21 ? '⭐ ALL-STAR!' : game.score >= 12 ? '💪 STARTER!' : '🏀 ROOKIE — keep shooting!',
+    best: isBest ? '🎉 New best score!' : `🏅 Best (${LEVELS[game.level].name}): ${best} / ${MAX_SCORE}`,
+    again: '🔁 Play again', win: isBest || game.score >= 21, isBest,
+  });
   arena.setBoard({ msg: `${game.score} PTS` });
 }
 
@@ -1344,8 +1486,10 @@ function loop(now) {
     while (acc >= STEP) { physicsStep(); acc -= STEP; }
     updateGame(dt);
   }
-  if (player.char && game.mode !== 'menu' && game.mode !== 'loading') updatePlayer(dt);
-  net?.update(dt);
+  if (player.char && game.mode !== 'menu' && game.mode !== 'loading') {
+    if (game.mode === 'dunk') dunk.update(dt); else updatePlayer(dt);
+  }
+  net?.update(dt * (game.netScale ?? 1));
   haloMat.rotation += dt * 0.8;
   haloMat.opacity = 0.75 + Math.sin(now / 180) * 0.25;
   arena.update(dt, now / 1000);
@@ -1376,7 +1520,7 @@ requestAnimationFrame(loop);
     ui.loading.hidden = true;
     show('menu');
     refreshMenu();
-    window.__hoops = { game, player, world, camera, THREE, renderer, press, release };
+    window.__hoops = { game, player, world, camera, THREE, renderer, press, release, dunk, quitToMenu };
   } catch (e) {
     console.error(e);
     ui.loadText.textContent = 'Oops, something broke. Try reloading! (' + e.message + ')';
