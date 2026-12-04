@@ -10,11 +10,19 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.webmanifest': 'application/json', '.hdr': 'application/octet-stream' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.webmanifest': 'application/json', '.hdr': 'application/octet-stream', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.jpg': 'image/jpeg' };
 const SKIP = new Set(['/sw.js', '/offline.js', '/offline.json']);
+
+// Every hairstyle/body of the Player Maker, so a player made later still works offline in any game.
+const ALL_PLAYER_PARTS = (page) => page.evaluate(() => import('/players/players.js').then((m) => m.preloadAll()));
 
 // What to do in each game so that everything it can load actually gets loaded.
 const PLAYS = {
+  'players': async (page) => {
+    await page.waitForFunction(() => window.__maker && window.__maker.built, null, { timeout: 120000 });
+    await ALL_PLAYER_PARTS(page);
+    await page.waitForTimeout(1500);
+  },
   'hoops-contest': async (page) => {
     await page.waitForFunction(() => window.__hoops && window.__hoops.game.mode === 'menu', null, { timeout: 120000 });
     await page.click('#play3');
@@ -38,10 +46,12 @@ const PLAYS = {
     await page.waitForFunction(() => window.__hoops.dunk.phase() === 'pick', null, { timeout: 120000 });
     await page.click('#dunkList .dk');
     await page.waitForTimeout(2000);
+    await ALL_PLAYER_PARTS(page);
   },
   'leaf-blower': async (page) => {
     await page.waitForFunction(() => window.__leaf, null, { timeout: 180000 });
     await page.waitForTimeout(2000);
+    await ALL_PLAYER_PARTS(page);
   },
 };
 

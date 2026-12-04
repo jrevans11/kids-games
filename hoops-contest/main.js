@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildArena } from './arena.js';
-import { loadRoster, createCharacter } from './characters.js';
+import { loadRoster, createCharacter, rosterKey } from './characters.js';
+import { setCurrent } from '/players/players.js';
 import { setupGamepad } from './gamepad.js';
 import { createDunkMode } from './dunk.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -747,7 +748,7 @@ function flickWrist(dir, w) {
 }
 
 const charCache = new Map();
-let roster = [], rosterIdx = +(localStorage.getItem('hoops.player') || 0);
+let roster = [], rosterIdx = 0;
 async function getCharacter(i) {
   if (!charCache.has(i)) charCache.set(i, createCharacter(roster[i]));
   return charCache.get(i);
@@ -1270,7 +1271,8 @@ $('nextP').addEventListener('click', () => { sfx.click(); rosterIdx = (rosterIdx
 $('pickP').addEventListener('click', () => {
   if (!ui.pLoad.hidden) return;
   sfx.click();
-  localStorage.setItem('hoops.player', rosterIdx);
+  localStorage.setItem('kg.pick.hoops', rosterKey(roster[rosterIdx]));
+  if (roster[rosterIdx].custom) setCurrent(roster[rosterIdx].custom.id);
   if (game.contest === 'dunk') { show(null); dunk.start(); } else openMoney();
 });
 $('backP').addEventListener('click', () => { sfx.click(); toMenu(); });
@@ -1512,7 +1514,8 @@ requestAnimationFrame(loop);
     buildPhysics();
     ui.loadText.textContent = 'Lacing up sneakers 👟';
     roster = await loadRoster();
-    if (rosterIdx >= roster.length) rosterIdx = 0;
+    // last pick here; a newly made player (the Player Maker clears the pick) or the first one
+    rosterIdx = Math.max(0, roster.findIndex((d) => rosterKey(d) === localStorage.getItem('kg.pick.hoops')));
     await usePlayer(rosterIdx);
     try { await loadRealBall(); } catch (e) { console.warn('Ball model failed, using the drawn ball', e); }
     player.pos.copy(RACK_SPOTS[2]);

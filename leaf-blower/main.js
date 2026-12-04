@@ -4,6 +4,7 @@
 // Realistic look: LOLIPOP trees/plants (LODs), Poly Haven + ambientCG textures, Kenney sounds (see CREDITS.md).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { currentPlayer, buildPlayer } from '/players/players.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -645,13 +646,20 @@ scene.add(player.root);
 
 async function loadPlayer() {
   try {
-    const gltf = await new GLTFLoader().loadAsync('./assets/Xbot.glb');
+    // the player made in the Player Maker (/players/), or the green X-Bot if nobody made one yet
+    const mine = currentPlayer();
+    let gltf = null;
+    if (mine) {
+      try { gltf = await buildPlayer(mine, { number: false }); } catch (e) { console.warn('My player failed to load, using X-Bot', e); }
+    }
+    if (!gltf) gltf = await new GLTFLoader().loadAsync('./assets/Xbot.glb');
     const model = gltf.scene;
     const box = new THREE.Box3().setFromObject(model);
     model.scale.setScalar(PLAYER_H / (box.max.y - box.min.y));
     model.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true; o.frustumCulled = false;
+        if (mine && gltf.def) return;
         const name = o.material.name || '';
         o.material = o.material.clone();
         o.material.color.set(/Joints/i.test(name) ? 0x3b3b3b : 0x3f8f4a);

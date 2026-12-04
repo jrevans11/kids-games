@@ -1,5 +1,12 @@
 [
   {
+    "title": "Player Maker",
+    "folder": "players",
+    "emoji": "🧑‍🎨",
+    "color": "#7a2bd1",
+    "blurb": "Make your own player: hair, skin, jersey and number. Then play as them in Hoops and Leaf Blower!"
+  },
+  {
     "title": "Dunk & 3-Point Contest",
     "folder": "hoops-contest",
     "emoji": "🏀",

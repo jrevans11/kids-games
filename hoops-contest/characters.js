@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { listPlayers, currentPlayer, buildPlayer } from '/players/players.js';
 
 // Placeholder players until Jack's Mixamo characters are in characters/roster.json
 const PLACEHOLDERS = [
@@ -15,15 +16,24 @@ const PLACEHOLDERS = [
 ];
 const ANIM_SOURCE = 'assets/Xbot.glb'; // supplies idle + run for anyone who has none
 
+// Players made in the Player Maker (/players/) come first, the one picked last at the front.
+function myPlayers() {
+  const cur = currentPlayer(), list = listPlayers();
+  if (cur) list.sort((a, b) => (b.id === cur.id) - (a.id === cur.id));
+  return list.map((p) => ({ name: p.name || 'Player', custom: p, height: p.height, card: p.shirt }));
+}
+export const rosterKey = (d) => (d.custom ? d.custom.id : d.name);
+
 export async function loadRoster() {
+  const mine = myPlayers();
   try {
     const res = await fetch('characters/roster.json', { cache: 'no-store' });
     if (res.ok) {
       const list = await res.json();
-      if (Array.isArray(list) && list.length) return list.map((c) => ({ height: 1.9, ...c }));
+      if (Array.isArray(list) && list.length) return [...mine, ...list.map((c) => ({ height: 1.9, ...c }))];
     }
   } catch (e) { /* no roster yet */ }
-  return PLACEHOLDERS;
+  return [...mine, ...PLACEHOLDERS];
 }
 
 const fileCache = new Map();
@@ -129,8 +139,9 @@ function inPlace(clip, bones) {
 
 // Build a playable character: { root, mixer, actions: {idle, run}, bones, armLen }
 export async function createCharacter(def) {
-  const file = await loadFile(def.file);
-  const model = SkeletonUtils.clone(file.scene);
+  // a Player Maker player is built fresh (body, hair, clothes, jersey) and already has idle + run
+  const file = def.custom ? await buildPlayer(def.custom) : await loadFile(def.file);
+  const model = def.custom ? file.scene : SkeletonUtils.clone(file.scene);
   const wrap = new THREE.Group();
   wrap.add(model);
   model.traverse((o) => {

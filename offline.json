@@ -1,13 +1,184 @@
 {
  "games": {
+  "players": {
+   "title": "Player Maker",
+   "emoji": "🧑‍🎨",
+   "bytes": 4667440,
+   "files": {
+    "/players/": {
+     "size": 7626,
+     "hash": "08d1ca0bd354"
+    },
+    "/fonts/fonts.css": {
+     "size": 922,
+     "hash": "d45c1e264a73"
+    },
+    "/fonts/lilita-one-latin-400-normal.woff2": {
+     "size": 10672,
+     "hash": "3b71f6c24c7e"
+    },
+    "/fonts/nunito-latin-600-normal.woff2": {
+     "size": 16556,
+     "hash": "ce661d0099c8"
+    },
+    "/fonts/nunito-latin-700-normal.woff2": {
+     "size": 16228,
+     "hash": "fd0ec8a34598"
+    },
+    "/fonts/nunito-latin-900-normal.woff2": {
+     "size": 16676,
+     "hash": "af8c841fe13e"
+    },
+    "/players/assets/quaternius/anims.glb": {
+     "size": 294280,
+     "hash": "2c58d63d5255"
+    },
+    "/players/assets/quaternius/Hair_Beard.bin": {
+     "size": 41356,
+     "hash": "ab5a38bef73f"
+    },
+    "/players/assets/quaternius/Hair_Beard.gltf": {
+     "size": 14653,
+     "hash": "886756172742"
+    },
+    "/players/assets/quaternius/Hair_Buns.bin": {
+     "size": 205916,
+     "hash": "c3b4c6b921b8"
+    },
+    "/players/assets/quaternius/Hair_Buns.gltf": {
+     "size": 15206,
+     "hash": "5ed15a412a19"
+    },
+    "/players/assets/quaternius/Hair_Buzzed.bin": {
+     "size": 33372,
+     "hash": "f8f9b27a94b7"
+    },
+    "/players/assets/quaternius/Hair_Buzzed.gltf": {
+     "size": 14657,
+     "hash": "47380cfbae65"
+    },
+    "/players/assets/quaternius/Hair_BuzzedFemale.bin": {
+     "size": 33372,
+     "hash": "a32ede785852"
+    },
+    "/players/assets/quaternius/Hair_BuzzedFemale.gltf": {
+     "size": 15190,
+     "hash": "726e1968eaea"
+    },
+    "/players/assets/quaternius/Hair_Long.bin": {
+     "size": 181756,
+     "hash": "8e50f89eeeb0"
+    },
+    "/players/assets/quaternius/Hair_Long.gltf": {
+     "size": 15213,
+     "hash": "7997458994f7"
+    },
+    "/players/assets/quaternius/Hair_SimpleParted.bin": {
+     "size": 51332,
+     "hash": "2dc98ce125a6"
+    },
+    "/players/assets/quaternius/Hair_SimpleParted.gltf": {
+     "size": 14662,
+     "hash": "9d8bf90ba103"
+    },
+    "/players/assets/quaternius/Superhero_Female_FullBody.bin": {
+     "size": 589784,
+     "hash": "5ec5118d8801"
+    },
+    "/players/assets/quaternius/Superhero_Female_FullBody.gltf": {
+     "size": 18328,
+     "hash": "0e33965ddbbd"
+    },
+    "/players/assets/quaternius/Superhero_Male_FullBody.bin": {
+     "size": 565116,
+     "hash": "cd5c12d428f1"
+    },
+    "/players/assets/quaternius/Superhero_Male_FullBody.gltf": {
+     "size": 17802,
+     "hash": "09d675c8e239"
+    },
+    "/players/assets/quaternius/T_Eye_Brown.jpg": {
+     "size": 17093,
+     "hash": "ea08c4dd0118"
+    },
+    "/players/assets/quaternius/T_Eye_Normal.jpg": {
+     "size": 13190,
+     "hash": "586c43fd6be3"
+    },
+    "/players/assets/quaternius/T_Hair_1_BaseColor.jpg": {
+     "size": 56885,
+     "hash": "9a4d70f8f290"
+    },
+    "/players/assets/quaternius/T_Hair_1_Normal.jpg": {
+     "size": 161393,
+     "hash": "3a16e220e97b"
+    },
+    "/players/assets/quaternius/T_Hair_2_BaseColor.jpg": {
+     "size": 68641,
+     "hash": "bdd1132c4416"
+    },
+    "/players/assets/quaternius/T_Hair_2_Normal.jpg": {
+     "size": 206974,
+     "hash": "248e6e6c532b"
+    },
+    "/players/assets/quaternius/T_Superhero_Female_Dark_BaseColor.jpg": {
+     "size": 36083,
+     "hash": "1d463de7545f"
+    },
+    "/players/assets/quaternius/T_Superhero_Female_Normal.jpg": {
+     "size": 93362,
+     "hash": "8c4f91fcd3bc"
+    },
+    "/players/assets/quaternius/T_Superhero_Female_Roughness.jpg": {
+     "size": 89436,
+     "hash": "98000e7a2419"
+    },
+    "/players/assets/quaternius/T_Superhero_Male_Dark.jpg": {
+     "size": 36830,
+     "hash": "72ca17e6d41f"
+    },
+    "/players/assets/quaternius/T_Superhero_Male_Normal.jpg": {
+     "size": 117261,
+     "hash": "9bc621b2bc00"
+    },
+    "/players/assets/quaternius/T_Superhero_Male_Roughness.jpg": {
+     "size": 82089,
+     "hash": "ca6be3ba9fb7"
+    },
+    "/players/maker.js": {
+     "size": 11724,
+     "hash": "b789202f2dee"
+    },
+    "/players/players.js": {
+     "size": 20280,
+     "hash": "c7999ff485db"
+    },
+    "/vendor/three-0.170.0/build/three.module.js": {
+     "size": 1314681,
+     "hash": "0399d7f2a6a4"
+    },
+    "/vendor/three-0.170.0/examples/jsm/loaders/GLTFLoader.js": {
+     "size": 110273,
+     "hash": "72125f26c5de"
+    },
+    "/vendor/three-0.170.0/examples/jsm/utils/BufferGeometryUtils.js": {
+     "size": 31768,
+     "hash": "1fbbb6214482"
+    },
+    "/vendor/three-0.170.0/examples/jsm/utils/SkeletonUtils.js": {
+     "size": 8802,
+     "hash": "24ebe3b49ae2"
+    }
+   }
+  },
   "hoops-contest": {
    "title": "Dunk & 3-Point Contest",
    "emoji": "🏀",
-   "bytes": 14752568,
+   "bytes": 17875259,
    "files": {
     "/hoops-contest/": {
-     "size": 22804,
-     "hash": "3f8a7f23b427"
+     "size": 23000,
+     "hash": "fa1f2826eae4"
     },
     "/fonts/fonts.css": {
      "size": 922,
@@ -302,8 +473,8 @@
      "hash": "c7198793486e"
     },
     "/hoops-contest/characters.js": {
-     "size": 13279,
-     "hash": "8bc6e5879221"
+     "size": 13997,
+     "hash": "3c479d54761b"
     },
     "/hoops-contest/dunk.js": {
      "size": 38822,
@@ -314,8 +485,128 @@
      "hash": "698842aee762"
     },
     "/hoops-contest/main.js": {
-     "size": 69242,
-     "hash": "d9f47233c81a"
+     "size": 69507,
+     "hash": "188dc6d954bb"
+    },
+    "/players/assets/quaternius/anims.glb": {
+     "size": 294280,
+     "hash": "2c58d63d5255"
+    },
+    "/players/assets/quaternius/Hair_Beard.bin": {
+     "size": 41356,
+     "hash": "ab5a38bef73f"
+    },
+    "/players/assets/quaternius/Hair_Beard.gltf": {
+     "size": 14653,
+     "hash": "886756172742"
+    },
+    "/players/assets/quaternius/Hair_Buns.bin": {
+     "size": 205916,
+     "hash": "c3b4c6b921b8"
+    },
+    "/players/assets/quaternius/Hair_Buns.gltf": {
+     "size": 15206,
+     "hash": "5ed15a412a19"
+    },
+    "/players/assets/quaternius/Hair_Buzzed.bin": {
+     "size": 33372,
+     "hash": "f8f9b27a94b7"
+    },
+    "/players/assets/quaternius/Hair_Buzzed.gltf": {
+     "size": 14657,
+     "hash": "47380cfbae65"
+    },
+    "/players/assets/quaternius/Hair_BuzzedFemale.bin": {
+     "size": 33372,
+     "hash": "a32ede785852"
+    },
+    "/players/assets/quaternius/Hair_BuzzedFemale.gltf": {
+     "size": 15190,
+     "hash": "726e1968eaea"
+    },
+    "/players/assets/quaternius/Hair_Long.bin": {
+     "size": 181756,
+     "hash": "8e50f89eeeb0"
+    },
+    "/players/assets/quaternius/Hair_Long.gltf": {
+     "size": 15213,
+     "hash": "7997458994f7"
+    },
+    "/players/assets/quaternius/Hair_SimpleParted.bin": {
+     "size": 51332,
+     "hash": "2dc98ce125a6"
+    },
+    "/players/assets/quaternius/Hair_SimpleParted.gltf": {
+     "size": 14662,
+     "hash": "9d8bf90ba103"
+    },
+    "/players/assets/quaternius/Superhero_Female_FullBody.bin": {
+     "size": 589784,
+     "hash": "5ec5118d8801"
+    },
+    "/players/assets/quaternius/Superhero_Female_FullBody.gltf": {
+     "size": 18328,
+     "hash": "0e33965ddbbd"
+    },
+    "/players/assets/quaternius/Superhero_Male_FullBody.bin": {
+     "size": 565116,
+     "hash": "cd5c12d428f1"
+    },
+    "/players/assets/quaternius/Superhero_Male_FullBody.gltf": {
+     "size": 17802,
+     "hash": "09d675c8e239"
+    },
+    "/players/assets/quaternius/T_Eye_Brown.jpg": {
+     "size": 17093,
+     "hash": "ea08c4dd0118"
+    },
+    "/players/assets/quaternius/T_Eye_Normal.jpg": {
+     "size": 13190,
+     "hash": "586c43fd6be3"
+    },
+    "/players/assets/quaternius/T_Hair_1_BaseColor.jpg": {
+     "size": 56885,
+     "hash": "9a4d70f8f290"
+    },
+    "/players/assets/quaternius/T_Hair_1_Normal.jpg": {
+     "size": 161393,
+     "hash": "3a16e220e97b"
+    },
+    "/players/assets/quaternius/T_Hair_2_BaseColor.jpg": {
+     "size": 68641,
+     "hash": "bdd1132c4416"
+    },
+    "/players/assets/quaternius/T_Hair_2_Normal.jpg": {
+     "size": 206974,
+     "hash": "248e6e6c532b"
+    },
+    "/players/assets/quaternius/T_Superhero_Female_Dark_BaseColor.jpg": {
+     "size": 36083,
+     "hash": "1d463de7545f"
+    },
+    "/players/assets/quaternius/T_Superhero_Female_Normal.jpg": {
+     "size": 93362,
+     "hash": "8c4f91fcd3bc"
+    },
+    "/players/assets/quaternius/T_Superhero_Female_Roughness.jpg": {
+     "size": 89436,
+     "hash": "98000e7a2419"
+    },
+    "/players/assets/quaternius/T_Superhero_Male_Dark.jpg": {
+     "size": 36830,
+     "hash": "72ca17e6d41f"
+    },
+    "/players/assets/quaternius/T_Superhero_Male_Normal.jpg": {
+     "size": 117261,
+     "hash": "9bc621b2bc00"
+    },
+    "/players/assets/quaternius/T_Superhero_Male_Roughness.jpg": {
+     "size": 82089,
+     "hash": "ca6be3ba9fb7"
+    },
+    "/players/players.js": {
+     "size": 20280,
+     "hash": "c7999ff485db"
     },
     "/vendor/rapier3d-compat-0.14.0/rapier.es.js": {
      "size": 2059628,
@@ -366,7 +657,7 @@
   "leaf-blower": {
    "title": "Leaf Blower Simulator",
    "emoji": "🍂",
-   "bytes": 44104273,
+   "bytes": 47251564,
    "files": {
     "/leaf-blower/": {
      "size": 13551,
@@ -379,6 +670,10 @@
     "/fonts/lilita-one-latin-400-normal.woff2": {
      "size": 10672,
      "hash": "3b71f6c24c7e"
+    },
+    "/fonts/nunito-latin-600-normal.woff2": {
+     "size": 16556,
+     "hash": "ce661d0099c8"
     },
     "/fonts/nunito-latin-900-normal.woff2": {
      "size": 16676,
@@ -645,8 +940,128 @@
      "hash": "c7198793486e"
     },
     "/leaf-blower/main.js": {
-     "size": 124213,
-     "hash": "1d30a4d46446"
+     "size": 124634,
+     "hash": "d69d1d5992a7"
+    },
+    "/players/assets/quaternius/anims.glb": {
+     "size": 294280,
+     "hash": "2c58d63d5255"
+    },
+    "/players/assets/quaternius/Hair_Beard.bin": {
+     "size": 41356,
+     "hash": "ab5a38bef73f"
+    },
+    "/players/assets/quaternius/Hair_Beard.gltf": {
+     "size": 14653,
+     "hash": "886756172742"
+    },
+    "/players/assets/quaternius/Hair_Buns.bin": {
+     "size": 205916,
+     "hash": "c3b4c6b921b8"
+    },
+    "/players/assets/quaternius/Hair_Buns.gltf": {
+     "size": 15206,
+     "hash": "5ed15a412a19"
+    },
+    "/players/assets/quaternius/Hair_Buzzed.bin": {
+     "size": 33372,
+     "hash": "f8f9b27a94b7"
+    },
+    "/players/assets/quaternius/Hair_Buzzed.gltf": {
+     "size": 14657,
+     "hash": "47380cfbae65"
+    },
+    "/players/assets/quaternius/Hair_BuzzedFemale.bin": {
+     "size": 33372,
+     "hash": "a32ede785852"
+    },
+    "/players/assets/quaternius/Hair_BuzzedFemale.gltf": {
+     "size": 15190,
+     "hash": "726e1968eaea"
+    },
+    "/players/assets/quaternius/Hair_Long.bin": {
+     "size": 181756,
+     "hash": "8e50f89eeeb0"
+    },
+    "/players/assets/quaternius/Hair_Long.gltf": {
+     "size": 15213,
+     "hash": "7997458994f7"
+    },
+    "/players/assets/quaternius/Hair_SimpleParted.bin": {
+     "size": 51332,
+     "hash": "2dc98ce125a6"
+    },
+    "/players/assets/quaternius/Hair_SimpleParted.gltf": {
+     "size": 14662,
+     "hash": "9d8bf90ba103"
+    },
+    "/players/assets/quaternius/Superhero_Female_FullBody.bin": {
+     "size": 589784,
+     "hash": "5ec5118d8801"
+    },
+    "/players/assets/quaternius/Superhero_Female_FullBody.gltf": {
+     "size": 18328,
+     "hash": "0e33965ddbbd"
+    },
+    "/players/assets/quaternius/Superhero_Male_FullBody.bin": {
+     "size": 565116,
+     "hash": "cd5c12d428f1"
+    },
+    "/players/assets/quaternius/Superhero_Male_FullBody.gltf": {
+     "size": 17802,
+     "hash": "09d675c8e239"
+    },
+    "/players/assets/quaternius/T_Eye_Brown.jpg": {
+     "size": 17093,
+     "hash": "ea08c4dd0118"
+    },
+    "/players/assets/quaternius/T_Eye_Normal.jpg": {
+     "size": 13190,
+     "hash": "586c43fd6be3"
+    },
+    "/players/assets/quaternius/T_Hair_1_BaseColor.jpg": {
+     "size": 56885,
+     "hash": "9a4d70f8f290"
+    },
+    "/players/assets/quaternius/T_Hair_1_Normal.jpg": {
+     "size": 161393,
+     "hash": "3a16e220e97b"
+    },
+    "/players/assets/quaternius/T_Hair_2_BaseColor.jpg": {
+     "size": 68641,
+     "hash": "bdd1132c4416"
+    },
+    "/players/assets/quaternius/T_Hair_2_Normal.jpg": {
+     "size": 206974,
+     "hash": "248e6e6c532b"
+    },
+    "/players/assets/quaternius/T_Superhero_Female_Dark_BaseColor.jpg": {
+     "size": 36083,
+     "hash": "1d463de7545f"
+    },
+    "/players/assets/quaternius/T_Superhero_Female_Normal.jpg": {
+     "size": 93362,
+     "hash": "8c4f91fcd3bc"
+    },
+    "/players/assets/quaternius/T_Superhero_Female_Roughness.jpg": {
+     "size": 89436,
+     "hash": "98000e7a2419"
+    },
+    "/players/assets/quaternius/T_Superhero_Male_Dark.jpg": {
+     "size": 36830,
+     "hash": "72ca17e6d41f"
+    },
+    "/players/assets/quaternius/T_Superhero_Male_Normal.jpg": {
+     "size": 117261,
+     "hash": "9bc621b2bc00"
+    },
+    "/players/assets/quaternius/T_Superhero_Male_Roughness.jpg": {
+     "size": 82089,
+     "hash": "ca6be3ba9fb7"
+    },
+    "/players/players.js": {
+     "size": 20280,
+     "hash": "c7999ff485db"
     },
     "/vendor/rapier3d-compat-0.14.0/rapier.es.js": {
      "size": 2059628,
@@ -671,6 +1086,10 @@
     "/vendor/three-0.170.0/examples/jsm/utils/BufferGeometryUtils.js": {
      "size": 31768,
      "hash": "1fbbb6214482"
+    },
+    "/vendor/three-0.170.0/examples/jsm/utils/SkeletonUtils.js": {
+     "size": 8802,
+     "hash": "24ebe3b49ae2"
     }
    }
   }

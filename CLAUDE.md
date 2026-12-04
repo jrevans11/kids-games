@@ -7,6 +7,7 @@ The boys give the ideas in their own words. Keep explanations short, simple and 
 - Plain static site, no build step. Vercel serves the repo as-is.
 - Home page: `index.html` reads `games.json`. To add a game, add one entry there (`title`, `folder`, `emoji`, `color`, `blurb`).
 - Each game lives in its own folder with its own `index.html` (e.g. `leaf-blower/index.html`).
+- Player Maker (`/players/`): the boys make their own players, saved on the iPad (localStorage). Games use them through `/players/players.js` (`currentPlayer()`, `listPlayers()`, `buildPlayer()`); Hoops lists them first, Leaf Blower uses the current one. Bones come out with Mixamo names.
 - Libraries are saved in `vendor/` (pinned versions) and loaded with an import map pointing at `/vendor/...`, so games work offline. Fonts are in `/fonts` (`<link rel="stylesheet" href="/fonts/fonts.css">`). Don't load anything from a CDN or Google Fonts. No npm or bundler unless I ask. See `vendor/README.md`.
 
 ## Offline (iPad with no internet)

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Player Maker</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Our Games">
+  <meta name="theme-color" content="#14102b">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden; color: #fff;
+      background: radial-gradient(circle at 30% 40%, #3b2a7a, #14102b 70%);
+      font-family: "Nunito", system-ui, sans-serif;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      overscroll-behavior: none;
+    }
+    button { font-family: inherit; color: inherit; cursor: pointer; }
+    #stage { position: fixed; left: 0; top: 0; bottom: 0; width: 52%; touch-action: none; }
+    #stage canvas { display: block; width: 100%; height: 100%; }
+    #home {
+      position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left));
+      z-index: 30; padding: 8px 14px; border-radius: 14px; background: rgba(0,0,0,.45);
+      color: #fff; text-decoration: none; font-weight: 900; font-size: 16px; border: 2px solid rgba(255,255,255,.3);
+    }
+    #stageBtns { position: fixed; left: 0; width: 52%; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; z-index: 5; }
+    .round { font-size: 26px; width: 60px; height: 60px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); background: rgba(0,0,0,.35); }
+    .round:active { transform: scale(.92); }
+    #loading { position: fixed; left: 0; width: 52%; top: 45%; text-align: center; font-weight: 900; font-size: 22px; }
+    #loading[hidden] { display: none; }
+
+    #panel {
+      position: fixed; right: 0; top: 0; bottom: 0; width: 48%;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) 8px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    h1 { margin: 0; font-family: "Lilita One", system-ui; font-weight: 400; font-size: clamp(26px, 3.6vw, 40px); letter-spacing: 1px; text-align: center; }
+    #mine { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; min-height: 52px; }
+    .chip {
+      flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 14px;
+      border: 3px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); font-weight: 900; font-size: 16px;
+    }
+    .chip i { width: 16px; height: 16px; border-radius: 50%; display: inline-block; border: 2px solid #fff; }
+    .chip.on { border-color: #ffd23f; background: rgba(255,210,63,.18); }
+    #tabs { display: flex; gap: 6px; }
+    .tab { flex: 1; padding: 10px 4px; border-radius: 14px; border: 0; background: rgba(255,255,255,.1); font-weight: 900; font-size: clamp(14px, 1.8vw, 18px); }
+    .tab.on { background: #ffd23f; color: #14102b; }
+    #opts { flex: 1; overflow-y: auto; background: rgba(0,0,0,.25); border-radius: 18px; padding: 12px 14px; }
+    .sec { margin-bottom: 14px; }
+    .sec > b { display: block; font-size: 15px; letter-spacing: 1px; color: #c9c0ff; margin-bottom: 6px; text-transform: uppercase; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tile { min-width: 76px; padding: 8px 10px; border-radius: 14px; border: 3px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); font-weight: 900; font-size: 15px; }
+    .tile span { display: block; font-size: 28px; line-height: 1.1; }
+    .tile.on { border-color: #ffd23f; background: rgba(255,210,63,.2); }
+    .sw { width: 46px; height: 46px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); }
+    .sw.on { border-color: #ffd23f; box-shadow: 0 0 0 3px #ffd23f; }
+    input[type=text], input[type=number] {
+      font: 900 22px "Nunito", system-ui; padding: 8px 12px; border-radius: 12px; border: 3px solid rgba(255,255,255,.3);
+      background: rgba(0,0,0,.3); color: #fff; width: 100%; -webkit-user-select: text; user-select: text;
+    }
+    input[type=number] { width: 110px; text-align: center; }
+    input[type=range] { width: 100%; height: 34px; accent-color: #ffd23f; }
+    .hint { font-size: 14px; color: #b9b2e0; }
+    #actions { display: flex; gap: 8px; }
+    .btn { flex: 1; padding: 12px 8px; border-radius: 16px; border: 0; font-weight: 900; font-size: clamp(16px, 2vw, 20px); background: rgba(255,255,255,.14); }
+    .btn.go { background: #2fc46b; color: #08210f; }
+    .btn.del { flex: 0 0 auto; padding: 12px 16px; background: rgba(255,80,80,.25); }
+    .btn:active { transform: scale(.96); }
+    #toast {
+      position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 40;
+      background: #14102b; border: 4px solid #ffd23f; border-radius: 22px; padding: 18px 24px; text-align: center;
+      box-shadow: 0 10px 40px rgba(0,0,0,.6); min-width: 300px;
+    }
+    #toast[hidden] { display: none; }
+    #toast h2 { margin: 0 0 10px; font-family: "Lilita One", system-ui; font-weight: 400; font-size: 34px; }
+    #toast .row { justify-content: center; }
+    #toast a { text-decoration: none; color: #fff; }
+    @media (orientation: portrait) {
+      #stage, #loading, #stageBtns { width: 100%; }
+      #stage { bottom: 50%; }
+      #stageBtns { bottom: calc(50% + 10px); }
+      #panel { width: 100%; top: 50%; padding-left: 14px; }
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three-0.170.0/build/three.module.js",
+      "three/addons/": "/vendor/three-0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
+</head>
+<body>
+  <a id="home" href="/">🏠 Home</a>
+  <div id="stage"></div>
+  <div id="loading">Getting dressed… 👕</div>
+  <div id="stageBtns">
+    <button class="round" id="dance" title="Dance">💃</button>
+    <button class="round" id="cheer" title="Cheer">🙌</button>
+    <button class="round" id="dice" title="Random">🎲</button>
+  </div>
+
+  <div id="panel">
+    <h1>PLAYER MAKER</h1>
+    <div id="mine"></div>
+    <div id="tabs">
+      <button class="tab on" data-tab="body">🧍 Body</button>
+      <button class="tab" data-tab="hair">💇 Hair</button>
+      <button class="tab" data-tab="clothes">👕 Clothes</button>
+      <button class="tab" data-tab="name">🔢 Name</button>
+    </div>
+    <div id="opts"></div>
+    <div id="actions">
+      <button class="btn del" id="del" title="Delete this player">🗑️</button>
+      <button class="btn" id="new">➕ New</button>
+      <button class="btn go" id="save">💾 Save</button>
+    </div>
+  </div>
+
+  <div id="toast" hidden>
+    <h2>Saved! ⭐</h2>
+    <div class="hint" style="margin-bottom:12px">Your player is ready in the games:</div>
+    <div class="row">
+      <a class="tile" href="/hoops-contest/"><span>🏀</span>Hoops</a>
+      <a class="tile" href="/leaf-blower/"><span>🍂</span>Leaf Blower</a>
+      <button class="tile" id="keep"><span>✏️</span>Keep making</button>
+    </div>
+  </div>
+
+  <script type="module" src="./maker.js"></script>
+</body>
+</html>
